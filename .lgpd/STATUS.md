@@ -16,7 +16,8 @@
 
 - [x] L0 — Setup e enquadramento
 - [x] L1 — Legacy retrofit (discovery + gaps)
-- [x] L2 — Data mapping (10 atividades, 0 trackers de terceiro) ← concluído
+- [x] L2 — Data mapping (10 atividades, 0 trackers de terceiro)
+- [x] L3 — Legal basis (proposta; validação jurídica pendente em D3) ← concluído
 - [ ] L2 — Data mapping
 - [ ] L3 — Legal basis
 - [ ] L4 — Encarregado / canal ATPP
@@ -40,7 +41,9 @@ App público, cadastro aberto, sem aferição de idade. Não é direcionado a me
 - `.lgpd/STATUS.md` — este arquivo, 2026-11-24
 - `.lgpd/discovery.md` — discovery técnico reverso, 2026-11-24
 - `.lgpd/gaps.md` — matriz de gaps e priorização, 2026-11-24
-- `.lgpd/data-map.md` — v1 preliminar, 10 atividades e inventário de SDKs, 2026-11-24
+- `.lgpd/data-map.md` — v1, 10 atividades e inventário de SDKs, 2026-11-24
+- `.lgpd/legal-basis.md` — bases propostas por atividade, 2026-11-24
+- `.lgpd/lia/a010-auditoria.md` — LIA do log de acesso sensível, 2026-11-24
 
 ## Gaps abertos
 
@@ -52,4 +55,4 @@ O trabalho anterior a esta skill está em PRs abertos contra `dev`: #13 (auditor
 
 ## Próximo passo
 
-Atribuir base legal por atividade (`lgpd-legal-basis`, L3) com as propostas D3, marcando validação jurídica como pendência.
+Regularizar Encarregado ou canal ATPP (`lgpd-dpo-encarregado`, L4); depende de D2.

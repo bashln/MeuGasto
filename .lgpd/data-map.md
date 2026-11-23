@@ -12,7 +12,7 @@
 |---|---|
 | Slug | `a001-conta` |
 | Finalidade (Art. 6º, I) | Criar e autenticar a conta opcional de nuvem para sincronizar compras |
-| Base legal | Pendente L3 — proposta: Art. 7º, V (execução de contrato) |
+| Base legal | Art. 7º, V — execução de contrato ([legal-basis.md](./legal-basis.md#a001--cadastro-e-autenticação-de-conta)) |
 | Categorias de titulares | Usuários adultos; acesso por adolescentes é possível (sem aferição de idade) |
 | Dados comuns | e-mail, senha (hash no Supabase/GoTrue), `user_id`, tokens de sessão, nome de exibição |
 | Dados sensíveis (Art. 5º, II) | Não |
@@ -31,7 +31,7 @@
 |---|---|
 | Slug | `a002-sync-compras` |
 | Finalidade | Guardar o histórico de compras e permitir uso em mais de um aparelho |
-| Base legal | Pendente L3 — proposta: Art. 7º, V |
+| Base legal | Art. 7º, V — execução de contrato ([legal-basis.md](./legal-basis.md)) |
 | Categorias de titulares | Usuários autenticados |
 | Dados comuns | compras (data, total, mercado, CNPJ, cidade, estado), itens (nome, código, quantidade, preço), `user_id`, chave NFC-e durante o upload e hash SHA-256 depois |
 | Dados sensíveis (Art. 5º, II) | Não por categoria; itens podem revelar saúde/religião por inferência (ex.: medicamento, produto religioso) — registrar no RIPD |
@@ -50,7 +50,7 @@
 |---|---|
 | Slug | `a003-nfce` |
 | Finalidade | Extrair itens e valores da nota fiscal a partir do QR Code |
-| Base legal | Pendente L3 — proposta: Art. 7º, V (execução do serviço pedido pelo titular) |
+| Base legal | Art. 7º, V — execução de contrato ([legal-basis.md](./legal-basis.md)) (execução do serviço pedido pelo titular) |
 | Categorias de titulares | Usuários do app; o documento fiscal pode conter CPF do consumidor se informado no ato da compra |
 | Dados comuns | URL e chave de acesso (44 dígitos), itens, valores, mercado, CNPJ, data; HTML bruto do portal no fluxo de scraping |
 | Dados sensíveis (Art. 5º, II) | Não coletado pelo parser (`NfceModels.kt` não lê CPF); o HTML bruto pode conter CPF do titular quando a nota foi emitida com CPF |
@@ -69,7 +69,7 @@
 |---|---|
 | Slug | `a004-local` |
 | Finalidade | Funcionar sem conta e sem rede; organizar listas e comparação de preços |
-| Base legal | Pendente L3 — proposta: Art. 7º, V quando há conta; fora do escopo do controlador quando 100% local sem conta |
+| Base legal | Art. 7º, V — execução de contrato ([legal-basis.md](./legal-basis.md)) quando há conta; fora do escopo do controlador quando 100% local sem conta |
 | Categorias de titulares | Usuários do aparelho |
 | Dados comuns | compras, itens, mercados, listas, itens de lista, rascunhos, preferências (tema, modo, onboarding) |
 | Dados sensíveis (Art. 5º, II) | Não |
@@ -88,7 +88,7 @@
 |---|---|
 | Slug | `a005-analytics` |
 | Finalidade | Inteligência coletiva de preços por item, mercado, cidade e data |
-| Base legal | Pendente L3 — proposta: consentimento opt-in (Art. 7º, I); alternativa legítimo interesse com RIPD e opt-out |
+| Base legal | Art. 7º, I — consentimento opt-in; alternativa Art. 7º, IX com LIA e RIPD ([legal-basis.md](./legal-basis.md#a005--analytics-agregado-de-preços)) |
 | Categorias de titulares | Usuários de nuvem; agregado sem identificação direta |
 | Dados comuns | preço por item, mercado, cidade, estado, data; `COUNT(DISTINCT p.user_id)` usado só na agregação |
 | Dados sensíveis (Art. 5º, II) | Não nas tabelas finais; derivável de itens específicos |
@@ -107,7 +107,7 @@
 |---|---|
 | Slug | `a006-update` |
 | Finalidade | Verificar e instalar novas versões do app |
-| Base legal | Pendente L3 — proposta: Art. 7º, V / legítimo interesse em segurança |
+| Base legal | Art. 7º, V — execução de contrato ([legal-basis.md](./legal-basis.md)) / legítimo interesse em segurança |
 | Categorias de titulares | Usuários do app |
 | Dados comuns | IP e user-agent na chamada à API do GitHub; versão instalada; APK assinado baixado |
 | Dados sensíveis (Art. 5º, II) | Não |
@@ -164,7 +164,7 @@
 |---|---|
 | Slug | `a009-preferencias` |
 | Finalidade | Lembrar tema, modo de armazenamento, onboarding e configuração WebDAV |
-| Base legal | Pendente L3 — proposta: execução de contrato / legítimo interesse |
+| Base legal | Art. 7º, V — execução de contrato ([legal-basis.md](./legal-basis.md#a009--preferências-e-estado-do-app)) |
 | Categorias de titulares | Usuários do aparelho |
 | Dados comuns | `app_mode`, `theme_mode`, `onboarding_completed`; eventual URL/usuário/senha WebDAV (cofre) |
 | Dados sensíveis | Não |
