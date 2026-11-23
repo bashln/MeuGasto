@@ -10,7 +10,7 @@
 ## Escopo verificado vs. fora do repositório
 
 - **Verificado no código**: schema Room (`mobile/app/src/main/kotlin/com/prati/meugasto/data/local/database/`), cliente Supabase (`data/remote/supabase/`), manifesto e permissões, preferências, migrations SQL (`supabase/migrations/`), manifesto de release (`.github/workflows/`), documentação (`SECURITY.md`, `docs/`).
-- **Requer validação externa**: região real do projeto Supabase (D5), contratos com operadores (Supabase, GitHub), configurações de produção fora de IaC, processo humano de atendimento a titulares, revisão jurídica dos artefatos.
+- **Requer validação externa**: contratos com operadores (Supabase, GitHub), configurações de produção fora de IaC, processo humano de atendimento a titulares, revisão jurídica dos artefatos. Região do Supabase descoberta via CLI: `us-east-2` (EUA) — D5 resolvido em 2026-11-24.
 
 ## Pipeline atual
 
@@ -57,4 +57,4 @@ O trabalho anterior a esta skill está em PRs abertos contra `dev`: #13 (auditor
 
 ## Próximo passo
 
-Definir o canal público (D2), depois auditar fornecedores, DPAs e transferências (`L5`).
+Definir o canal público (D2), depois auditar fornecedores, DPAs e transferências (`L5`). Transferência: EUA via `us-east-2`, exige SCCs da Res. 19/2024.

@@ -64,7 +64,7 @@ Regra aplicada: cada atividade recebe a hipótese por finalidade concreta, não 
 - **Sensíveis?** Não.
 - **Base legal**: Art. 7º, V — execução de contrato (entrega e manutenção do serviço).
 - **Justificativa**: atualização é parte do serviço distribuído; não há perfilamento.
-- **Transferência**: GitHub nos EUA; exige mecanismo do Art. 33 (SCCs da Res. 19/2024) — pendente D5.
+- **Transferência**: GitHub e Supabase nos EUA (`us-east-2`); exige mecanismo do Art. 33 — cláusulas-padrão da Res. CD/ANPD nº 19/2024 (D5 resolvido).
 
 ## A007 — Direitos do titular (DSAR)
 
@@ -108,5 +108,5 @@ O app é público e não tem aferição de idade, então adolescentes de 12 a 17
 
 - Validação jurídica de todas as bases (D3).
 - LIA de A010 e, se D3 mudar, LIA de A005.
-- Região e mecanismo de transferência internacional (D5).
+- Assinatura efetiva do DPA e das SCCs com Supabase e GitHub (mecanismo definido: Res. 19/2024).
 - Reavaliação sempre que a finalidade mudar (Art. 9º, § 2º).

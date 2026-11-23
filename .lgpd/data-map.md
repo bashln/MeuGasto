@@ -19,7 +19,7 @@
 | Origem / Coleta | Formulário no app; sessão retornada pelo Supabase Auth |
 | Sistemas internos | `auth.users` (Supabase), `profiles`; tokens no `EncryptedSharedPreferences`; e-mail/nome/`user_id` em `SharedPreferences` em claro no trunk (`UserPreferences.kt:124-145`) |
 | Terceiros e Papel Jurídico | Supabase (**Operador**) |
-| Transferência internacional | A confirmar (D5 — região do projeto) |
+| Transferência internacional | Sim — Supabase em `us-east-2` (EUA); mecanismo: cláusulas-padrão da Res. CD/ANPD nº 19/2024 (D5 resolvido em 2026-11-24) |
 | Retenção | Enquanto a conta existir; exclusão em cascata no PR #14 |
 | Controles de segurança | TLS, JWT, RLS por `auth.uid()`, Keystore para tokens |
 | Alto risco (Res. 2/2022, Art. 4º)? | Não |
@@ -38,7 +38,7 @@
 | Origem / Coleta | Leitura do QR Code da NFC-e no aparelho, enviada ao Supabase |
 | Sistemas internos | `purchases`, `items`, `supermarkets`, `profiles` (PostgreSQL/Supabase) |
 | Terceiros e Papel Jurídico | Supabase (**Operador**) |
-| Transferência internacional | A confirmar (D5) |
+| Transferência internacional | Sim — Supabase em `us-east-2` (EUA); SCCs da Res. 19/2024 |
 | Retenção | Enquanto a conta existir (D4) |
 | Controles de segurança | TLS, RLS, `REVOKE` de `anon`, rate limit no banco, `accessKey` zerada na reconciliação (`Daos.kt:111`) |
 | Alto risco? | Não pelo teste cumulativo; inferência de saúde a partir de itens exige RIPD preventivo |
@@ -95,7 +95,7 @@
 | Origem / Coleta | Inferido de compras sincronizadas (finalidade secundária) |
 | Sistemas internos | `analytics_item_prices`, `analytics_market_baskets`, `analytics_price_trends` (k=5 hoje) |
 | Terceiros e Papel Jurídico | Supabase (**Operador**) |
-| Transferência internacional | A confirmar (D5) |
+| Transferência internacional | Sim — Supabase em `us-east-2` (EUA); SCCs da Res. 19/2024 |
 | Retenção | Indefinida hoje; proposta 24 meses (D4) |
 | Controles de segurança | Sem `user_id` nas tabelas; `REVOKE` de leitura por cliente; acesso só por role agregadora; k=5 (D6 propõe 10) |
 | Alto risco? | **RIPD preventivo recomendado**: finalidade secundária, risco de reidentificação em buckets pequenos e inferência de saúde a partir de itens. Não preenche hoje o teste cumulativo por escala, mas exige governança. |
@@ -133,7 +133,7 @@
 | Origem / Coleta | Solicitação do titular pelo canal (pendente D2) |
 | Sistemas internos | Exportação JSON (PR #15), exclusão via RPC (PR #14); canal manual inexistente |
 | Terceiros e Papel Jurídico | Supabase (**Operador**) na execução da exclusão |
-| Transferência internacional | A confirmar (D5) |
+| Transferência internacional | Sim — Supabase em `us-east-2` (EUA); SCCs da Res. 19/2024 |
 | Retenção | Prazo do atendimento: ATPP — simplificado em até 15 dias, completo em até 30 dias (Art. 14 da Res. 2/2022) |
 | Controles de segurança | Confirmação por texto na exclusão; exportação por SAF sem permissão de armazenamento |
 | Alto risco? | Não |
@@ -152,7 +152,7 @@
 | Origem / Coleta | Edição pelo titular |
 | Sistemas internos | Nome só local hoje; `user_metadata` do Supabase não é atualizado (gap PR-10) |
 | Terceiros e Papel Jurídico | Supabase (**Operador**) |
-| Transferência internacional | A confirmar (D5) |
+| Transferência internacional | Sim — Supabase em `us-east-2` (EUA); SCCs da Res. 19/2024 |
 | Retenção | Enquanto a conta existir |
 | Controles de segurança | Sessão autenticada |
 | Alto risco? | Não |
@@ -190,7 +190,7 @@
 | Origem / Coleta | Escrita pelo servidor |
 | Sistemas internos | `sensitive_access_audit` (PostgreSQL/Supabase) |
 | Terceiros e Papel Jurídico | Supabase (**Operador**) |
-| Transferência internacional | A confirmar (D5) |
+| Transferência internacional | Sim — Supabase em `us-east-2` (EUA); SCCs da Res. 19/2024 |
 | Retenção | Proposta 12 meses (D4) |
 | Controles de segurança | `REVOKE` de escrita por cliente (`privacy-check.sh`) |
 | Alto risco? | Não |

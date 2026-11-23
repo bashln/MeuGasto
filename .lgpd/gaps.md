@@ -17,7 +17,7 @@
 | Trilha de auditoria sem PII em claro | `PARCIAL` | `sensitive_access_audit` só no banco; sem log de eventos de titular | Técnica |
 | Retenção, bloqueio e backups | `GAP` | Nenhum prazo ou expiração para compras, rascunhos, analytics | Técnica + Jurídica |
 | Terceiros por papel + DPAs (Art. 39) | `GAP` | Supabase e GitHub sem DPA versionado no repo | Contratual / Jurídica |
-| Transferência internacional (Art. 33) | `VALIDAÇÃO EXTERNA NECESSÁRIA` | Região Supabase desconhecida (D5) | Contratual + Infra |
+| Transferência internacional (Art. 33) | `PARCIAL` | Supabase em `us-east-2` (EUA), GitHub nos EUA; exige SCCs da Res. 19/2024 | Contratual + Infra |
 | Runbook e registro de incidentes (Res. 15/2024) | `GAP` | Nenhum runbook; `SECURITY.md` cobre só reporte de vulnerabilidade | Operacional + Governança |
 | ECA Digital (Lei 15.211/2025) | `VALIDAÇÃO EXTERNA NECESSÁRIA` | Sem aferição de idade; produto fora de categoria presumida; teste do Art. 1º, § único pendente | Técnica + Produto |
 
@@ -50,7 +50,7 @@
 - D2: encarregado nominal ou decisão de canal ATPP.
 - D3: base legal por finalidade, com validação jurídica.
 - D4: prazos de retenção aprovados.
-- D5: região real do projeto Supabase e contrato de transferência internacional.
+- D5 (resolvido): Supabase em `us-east-2`; falta assinar DPA e SCCs da Res. 19/2024.
 - D6: aprovação de k mínimo.
 - D9: decisão sobre `FLAG_SECURE`.
 - DPAs assinados com Supabase e GitHub.
