@@ -5,7 +5,7 @@
 **Enquadramento declarativo**: ATPP — Res. CD/ANPD nº 2/2022 (sujeito a verificação de alto risco)
 **Início**: 2026-11-24
 **Última atualização**: 2026-11-24
-**Encarregado / Canal**: pendente — ATPP de baixo risco dispensa Encarregado formal, mas exige canal de comunicação (Art. 11 da Res. 2/2022). Decisão D2 do plano de remediação.
+**Encarregado / Canal**: Rota B — ATPP dispensado de Encarregado formal, com canal obrigatório ainda **pendente (D2)**. Ver `.lgpd/encarregado.md`.
 
 ## Escopo verificado vs. fora do repositório
 
@@ -17,7 +17,8 @@
 - [x] L0 — Setup e enquadramento
 - [x] L1 — Legacy retrofit (discovery + gaps)
 - [x] L2 — Data mapping (10 atividades, 0 trackers de terceiro)
-- [x] L3 — Legal basis (proposta; validação jurídica pendente em D3) ← concluído
+- [x] L3 — Legal basis (proposta; validação jurídica pendente em D3)
+- [x] L4 — Encarregado / canal ATPP (regime definido; canal pendente D2)
 - [ ] L2 — Data mapping
 - [ ] L3 — Legal basis
 - [ ] L4 — Encarregado / canal ATPP
@@ -44,6 +45,7 @@ App público, cadastro aberto, sem aferição de idade. Não é direcionado a me
 - `.lgpd/data-map.md` — v1, 10 atividades e inventário de SDKs, 2026-11-24
 - `.lgpd/legal-basis.md` — bases propostas por atividade, 2026-11-24
 - `.lgpd/lia/a010-auditoria.md` — LIA do log de acesso sensível, 2026-11-24
+- `.lgpd/encarregado.md` — rota ATPP e canal obrigatório, 2026-11-24
 
 ## Gaps abertos
 
@@ -55,4 +57,4 @@ O trabalho anterior a esta skill está em PRs abertos contra `dev`: #13 (auditor
 
 ## Próximo passo
 
-Regularizar Encarregado ou canal ATPP (`lgpd-dpo-encarregado`, L4); depende de D2.
+Definir o canal público (D2), depois auditar fornecedores, DPAs e transferências (`L5`).
