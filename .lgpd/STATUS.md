@@ -5,7 +5,7 @@
 **Enquadramento declarativo**: ATPP — Res. CD/ANPD nº 2/2022 (sujeito a verificação de alto risco)
 **Início**: 2026-11-24
 **Última atualização**: 2026-11-24
-**Encarregado / Canal**: Rota B — ATPP dispensado de Encarregado formal, com canal obrigatório ainda **pendente (D2)**. Ver `.lgpd/encarregado.md`.
+**Encarregado / Canal**: Rota B — ATPP dispensado de Encarregado formal. Canal: `meugasto.oven395@aleeas.com`. URL pública da política ainda pendente. Ver `.lgpd/encarregado.md`.
 
 ## Escopo verificado vs. fora do repositório
 

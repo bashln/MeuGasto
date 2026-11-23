@@ -1,7 +1,7 @@
 # Governança de Encarregado / Canal de Privacidade
 
 **Regime adotado**: Rota B — ATPP de baixo risco, dispensado de Encarregado formal, com canal de comunicação obrigatório (Res. CD/ANPD nº 2/2022, Art. 11, § 1º)
-**Data de formalização**: pendente — decisão D2 do plano de remediação
+**Data de formalização**: 2026-11-24 (canal definido; URL pública ainda pendente)
 **Ressalva**: a dispensa só vale enquanto o tratamento não for de alto risco (teste cumulativo do Art. 4º da Res. 2/2022). O mapa de dados sinalizou analytics (A005) para RIPD preventivo; se o RIPD concluir alto risco, a Rota A passa a ser obrigatória.
 
 ## Situação atual (verificada no código)
@@ -14,9 +14,9 @@
 
 | Item | Valor |
 |---|---|
-| E-mail dedicado | **pendente D2** — sugestão `privacidade@<domínio>` |
-| Formulário / portal | **pendente D2** — pode ser uma página estática no repositório público |
-| URL pública de divulgação | **pendente D2** — precisa abrir sem login e ser estável entre releases |
+| E-mail dedicado | `meugasto.oven395@aleeas.com` (alias que encaminha para a caixa pessoal do responsável) |
+| Formulário / portal | não haverá; o e-mail é o canal |
+| URL pública de divulgação | pendente — GitHub Pages ou blob da política na tag de release (decisão do operador) |
 | Prazo de resposta (ATPP) | simplificado em até 15 dias; completo em até 30 dias (Art. 14 da Res. 2/2022) |
 
 ## Atribuições mínimas do canal (mesmo sem Encarregado formal)
@@ -35,4 +35,4 @@
 
 ## Próximo passo
 
-D2: definir o e-mail e a URL do canal. Depois disso, o canal entra na política (L13), no app (PR-02) e no fluxo DSAR (L9).
+D2 (parcial): e-mail definido. Falta escolher a URL pública estável. Depois disso, o canal entra na política (L13), no app (PR-02) e no fluxo DSAR (L9).
