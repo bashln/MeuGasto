@@ -5,7 +5,7 @@
 **Enquadramento declarativo**: ATPP — Res. CD/ANPD nº 2/2022 (sujeito a verificação de alto risco)
 **Início**: 2026-11-24
 **Última atualização**: 2026-11-24
-**Encarregado / Canal**: Rota B — ATPP dispensado de Encarregado formal. Canal: `meugasto.oven395@aleeas.com`. URL pública da política ainda pendente. Ver `.lgpd/encarregado.md`.
+**Encarregado / Canal**: Rota B — ATPP dispensado de Encarregado formal. Canal: `bashln.unusable270@aleeas.com`. URL pública da política ainda pendente. Ver `.lgpd/encarregado.md`.
 
 ## Escopo verificado vs. fora do repositório
 
@@ -18,7 +18,8 @@
 - [x] L1 — Legacy retrofit (discovery + gaps)
 - [x] L2 — Data mapping (10 atividades, 0 trackers de terceiro)
 - [x] L3 — Legal basis (proposta; validação jurídica pendente em D3)
-- [x] L4 — Encarregado / canal ATPP (regime definido; canal pendente D2)
+- [x] L4 — Encarregado / canal ATPP (canal: `bashln.unusable270@aleeas.com`)
+- [x] L5 — Vendors, DPA e transferência internacional (5 fornecedores, 2 fichas de transferência)
 - [ ] L2 — Data mapping
 - [ ] L3 — Legal basis
 - [ ] L4 — Encarregado / canal ATPP
@@ -46,6 +47,8 @@ App público, cadastro aberto, sem aferição de idade. Não é direcionado a me
 - `.lgpd/legal-basis.md` — bases propostas por atividade, 2026-11-24
 - `.lgpd/lia/a010-auditoria.md` — LIA do log de acesso sensível, 2026-11-24
 - `.lgpd/encarregado.md` — rota ATPP e canal obrigatório, 2026-11-24
+- `.lgpd/vendors/` — 5 fichas + checklist de DPA, 2026-11-24
+- `.lgpd/transfers/` — Supabase e GitHub nos EUA, 2026-11-24
 
 ## Gaps abertos
 
@@ -57,4 +60,4 @@ O trabalho anterior a esta skill está em PRs abertos contra `dev`: #13 (auditor
 
 ## Próximo passo
 
-Definir o canal público (D2), depois auditar fornecedores, DPAs e transferências (`L5`). Transferência: EUA via `us-east-2`, exige SCCs da Res. 19/2024.
+Assinar DPA/SCCs com Supabase e GitHub e definir a URL pública da política. Depois, retenção e anonimização (`L6`), que dependem de D4 e D6.

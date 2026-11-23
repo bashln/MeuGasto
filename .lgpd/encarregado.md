@@ -14,7 +14,7 @@
 
 | Item | Valor |
 |---|---|
-| E-mail dedicado | `meugasto.oven395@aleeas.com` (alias que encaminha para a caixa pessoal do responsável) |
+| E-mail dedicado | `bashln.unusable270@aleeas.com` (alias que encaminha para a caixa pessoal do responsável) |
 | Formulário / portal | não haverá; o e-mail é o canal |
 | URL pública de divulgação | pendente — GitHub Pages ou blob da política na tag de release (decisão do operador) |
 | Prazo de resposta (ATPP) | simplificado em até 15 dias; completo em até 30 dias (Art. 14 da Res. 2/2022) |
