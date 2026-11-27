@@ -1,0 +1,16 @@
+#!/bin/sh
+# trust-runtime — escolhe o comando de verificação de runtime pelo stack do repo.
+# Imprime uma linha nome<TAB>comando, ou nada se nao houver stack reconhecida.
+set -eu
+repo=${1:-.}
+cd "$repo" || exit 66
+
+if [ -f go.mod ]; then
+  printf 'runtime\tgo test ./...\n'
+elif [ -f package.json ] && python3 -c 'import json,sys; d=json.load(open("package.json")); sys.exit(0 if d.get("scripts",{}).get("test") else 1)' 2>/dev/null; then
+  printf 'runtime\tCI=true timeout 300 npm test --if-present\n'
+elif [ -f pyproject.toml ] || [ -f setup.py ]; then
+  printf 'runtime\tpython3 -m pytest -q\n'
+elif [ -f Makefile ] && grep -q '^test:' Makefile; then
+  printf 'runtime\tmake test\n'
+fi
