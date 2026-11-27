@@ -1,6 +1,7 @@
 {
   "runtime": {
-    "hash": "4d6af62f0d39",
+    "debt": true,
+    "hash": "c0ab7545ab4b",
     "status": 2
   },
   "shell-syntax": {
