@@ -6,6 +6,7 @@ import com.prati.meugasto.data.repository.PurchaseRepository
 import com.prati.meugasto.data.repository.SavePurchaseResult
 import com.prati.meugasto.domain.model.DashboardStats
 import com.prati.meugasto.domain.model.Purchase
+import com.prati.meugasto.domain.nfce.NfceScrapeException
 import com.prati.meugasto.domain.nfce.NfceScrapedData
 import com.prati.meugasto.domain.nfce.NfceScrapedItem
 import com.prati.meugasto.domain.nfce.NfceScraper
@@ -148,6 +149,93 @@ class ScanViewModelTest {
         assertEquals(2, repository.saved.size)
         assertEquals("Produto", repository.saved[1].products.single().name)
         assertEquals(10.0, repository.saved[1].products.single().price, 0.001)
+    }
+
+    @Test
+    fun `verification required enters HumanVerification and parses receipt once solved`() = runTest(dispatcher) {
+        val allowedHosts = listOf("consultadfe.fazenda.rj.gov.br", "nfce.fazenda.rj.gov.br")
+        val scraper = object : NfceScraper {
+            override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+                NfceScrapeException.VerificationRequired(
+                    url = RJ_URL,
+                    stateUf = "RJ",
+                    allowedHosts = allowedHosts
+                )
+            )
+
+            override fun parseHtml(html: String, url: String): Result<NfceScrapedData> {
+                return if (html.contains("cf-turnstile")) {
+                    Result.failure(NfceScrapeException.ParseFailure("Ainda no desafio"))
+                } else {
+                    Result.success(sampleData())
+                }
+            }
+        }
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper)
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+
+        val step = viewModel.state.value.step
+        assertTrue(step is ScanState.HumanVerification)
+        val verification = step as ScanState.HumanVerification
+        assertEquals(RJ_URL, verification.url)
+        assertEquals("RJ", verification.stateUf)
+        assertEquals(allowedHosts, verification.allowedHosts)
+
+        // Challenge HTML must keep the user inside HumanVerification
+        viewModel.onVerificationHtmlCaptured("<div class=\"cf-turnstile\"></div>", RJ_URL)
+        assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+
+        // Solved receipt HTML transitions to Confirmation
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RJ</div>", RJ_URL)
+        val confirmed = viewModel.state.value.step
+        assertTrue(confirmed is ScanState.Confirmation)
+        assertEquals("Mercado RJ", (confirmed as ScanState.Confirmation).data.supermarket.name)
+    }
+
+    @Test
+    fun `cancelVerification returns from HumanVerification to Scanning`() = runTest(dispatcher) {
+        val viewModel = ScanViewModel(FakePurchaseRepository(), verificationRequiredScraper())
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+
+        viewModel.cancelVerification()
+
+        assertTrue(viewModel.state.value.step is ScanState.Scanning)
+    }
+
+    @Test
+    fun `onVerificationFailed transitions HumanVerification to Error with timeout copy`() = runTest(dispatcher) {
+        val viewModel = ScanViewModel(FakePurchaseRepository(), verificationRequiredScraper())
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+
+        viewModel.onVerificationFailed(ScanFailure.VerificationTimedOut)
+
+        val step = viewModel.state.value.step
+        assertTrue(step is ScanState.Error)
+        assertEquals(ScanFailure.VerificationTimedOut, (step as ScanState.Error).failure)
+        val (title, guidance) = scanFailureCopy(ScanFailure.VerificationTimedOut)
+        assertEquals("Tempo esgotado na verificação", title)
+        assertEquals("O portal da SEFAZ demorou para responder. Tente escanear novamente.", guidance)
+    }
+
+    private fun verificationRequiredScraper(): NfceScraper = object : NfceScraper {
+        override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+            NfceScrapeException.VerificationRequired(
+                url = RJ_URL,
+                stateUf = "RJ",
+                allowedHosts = listOf("consultadfe.fazenda.rj.gov.br")
+            )
+        )
+
+        override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+            Result.failure(NfceScrapeException.ParseFailure("Sem itens"))
     }
 
     private fun successfulScraper(): NfceScraper = object : NfceScraper {

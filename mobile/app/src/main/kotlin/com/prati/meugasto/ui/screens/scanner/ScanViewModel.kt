@@ -6,6 +6,7 @@ import com.prati.meugasto.data.repository.PurchaseRepository
 import com.prati.meugasto.domain.model.Item
 import com.prati.meugasto.domain.model.Purchase
 import com.prati.meugasto.domain.model.Supermarket
+import com.prati.meugasto.domain.nfce.NfceScrapeException
 import com.prati.meugasto.domain.nfce.NfceScrapedData
 import com.prati.meugasto.domain.nfce.NfceScraper
 import com.prati.meugasto.domain.nfce.NfceScraperEngine
@@ -46,8 +47,40 @@ class ScanViewModel(
                     _state.value = ScanUiState(step = ScanState.Confirmation(data))
                 }
                 .onFailure { error ->
-                    _state.value = ScanUiState(step = ScanState.Error(mapScrapeFailure(error)))
+                    _state.value = if (error is NfceScrapeException.VerificationRequired) {
+                        ScanUiState(
+                            step = ScanState.HumanVerification(
+                                url = error.url,
+                                stateUf = error.stateUf,
+                                allowedHosts = error.allowedHosts
+                            )
+                        )
+                    } else {
+                        ScanUiState(step = ScanState.Error(mapScrapeFailure(error)))
+                    }
                 }
+        }
+    }
+
+    fun onVerificationHtmlCaptured(html: String, currentUrl: String) {
+        if (_state.value.step !is ScanState.HumanVerification) return
+        scraper.parseHtml(html, currentUrl)
+            .onSuccess { data ->
+                lastScrapedData = data
+                _state.value = ScanUiState(step = ScanState.Confirmation(data))
+            }
+    }
+
+    fun cancelVerification() {
+        if (_state.value.isSaving) return
+        if (_state.value.step is ScanState.HumanVerification) {
+            _state.value = ScanUiState()
+        }
+    }
+
+    fun onVerificationFailed(failure: ScanFailure = ScanFailure.NetworkError) {
+        if (_state.value.step is ScanState.HumanVerification) {
+            _state.value = ScanUiState(step = ScanState.Error(failure))
         }
     }
 
