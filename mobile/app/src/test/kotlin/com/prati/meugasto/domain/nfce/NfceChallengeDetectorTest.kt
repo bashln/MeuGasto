@@ -107,4 +107,38 @@ class NfceChallengeDetectorTest {
         assertFalse(NfceChallengeDetector.isChallengeHtml(rjReceipt))
         assertFalse(NfceChallengeDetector.isChallengeResponse(200, rjReceipt))
     }
+
+    @Test
+    fun `does not trigger on WAF-only markers on HTTP 200 or blank 403 and 503 responses`() {
+        val wafOnlyHtml = """
+            <html><body>Attention Required! Cloudflare Ray ID: 123456. Please enable cookies.</body></html>
+        """.trimIndent()
+
+        assertFalse(NfceChallengeDetector.isChallengeHtml(wafOnlyHtml))
+        assertFalse(NfceChallengeDetector.isChallengeResponse(200, wafOnlyHtml))
+        assertFalse(NfceChallengeDetector.isChallengeResponse(403, ""))
+        assertFalse(NfceChallengeDetector.isChallengeResponse(403, "   "))
+        assertFalse(NfceChallengeDetector.isChallengeResponse(503, ""))
+    }
+
+    @Test
+    fun `detects incapsula recaptcha net tspd and portuguese human verification on HTTP 200`() {
+        val incapsulaHtml = """
+            <html><head><script src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script></head></html>
+        """.trimIndent()
+        val recaptchaNetHtml = """
+            <html><body><script src="https://www.recaptcha.net/recaptcha/api.js"></script></body></html>
+        """.trimIndent()
+        val tspdAnyVersionHtml = """
+            <html><head><script src="/TSPD/2.4.0/script.js"></script></head></html>
+        """.trimIndent()
+        val ptHumanGateHtml = """
+            <html><body><h1>Verificação humana</h1><p>Confirme para continuar.</p></body></html>
+        """.trimIndent()
+
+        assertTrue(NfceChallengeDetector.isChallengeResponse(200, incapsulaHtml))
+        assertTrue(NfceChallengeDetector.isChallengeResponse(200, recaptchaNetHtml))
+        assertTrue(NfceChallengeDetector.isChallengeResponse(200, tspdAnyVersionHtml))
+        assertTrue(NfceChallengeDetector.isChallengeResponse(200, ptHumanGateHtml))
+    }
 }

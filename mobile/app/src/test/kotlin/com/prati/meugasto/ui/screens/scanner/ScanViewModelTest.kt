@@ -171,7 +171,7 @@ class ScanViewModelTest {
                 }
             }
         }
-        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper)
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper, parseDispatcher = dispatcher)
 
         viewModel.onQrDetected(RJ_URL)
         advanceUntilIdle()
@@ -183,12 +183,12 @@ class ScanViewModelTest {
         assertEquals("RJ", verification.stateUf)
         assertEquals(allowedHosts, verification.allowedHosts)
 
-        // Challenge HTML must keep the user inside HumanVerification
         viewModel.onVerificationHtmlCaptured("<div class=\"cf-turnstile\"></div>", RJ_URL)
+        advanceUntilIdle()
         assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
 
-        // Solved receipt HTML transitions to Confirmation
         viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RJ</div>", RJ_URL)
+        advanceUntilIdle()
         val confirmed = viewModel.state.value.step
         assertTrue(confirmed is ScanState.Confirmation)
         assertEquals("Mercado RJ", (confirmed as ScanState.Confirmation).data.supermarket.name)
@@ -196,7 +196,11 @@ class ScanViewModelTest {
 
     @Test
     fun `cancelVerification returns from HumanVerification to Scanning`() = runTest(dispatcher) {
-        val viewModel = ScanViewModel(FakePurchaseRepository(), verificationRequiredScraper())
+        val viewModel = ScanViewModel(
+            FakePurchaseRepository(),
+            verificationRequiredScraper(),
+            parseDispatcher = dispatcher
+        )
 
         viewModel.onQrDetected(RJ_URL)
         advanceUntilIdle()
@@ -208,21 +212,83 @@ class ScanViewModelTest {
     }
 
     @Test
-    fun `onVerificationFailed transitions HumanVerification to Error with timeout copy`() = runTest(dispatcher) {
-        val viewModel = ScanViewModel(FakePurchaseRepository(), verificationRequiredScraper())
+    fun `onVerificationFailed transitions HumanVerification to VerificationTimedOut and retry returns to Scanning`() =
+        runTest(dispatcher) {
+            val viewModel = ScanViewModel(
+                FakePurchaseRepository(),
+                verificationRequiredScraper(),
+                parseDispatcher = dispatcher
+            )
+
+            viewModel.onQrDetected(RJ_URL)
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+
+            viewModel.onVerificationFailed(ScanFailure.VerificationTimedOut)
+
+            assertEquals(ScanState.Error(ScanFailure.VerificationTimedOut), viewModel.state.value.step)
+
+            viewModel.retry()
+            assertTrue(viewModel.state.value.step is ScanState.Scanning)
+        }
+
+    @Test
+    fun `stale verification callbacks are ignored after cancelVerification`() = runTest(dispatcher) {
+        val scraper = object : NfceScraper {
+            override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+                NfceScrapeException.VerificationRequired(
+                    url = RJ_URL,
+                    stateUf = "RJ",
+                    allowedHosts = listOf("consultadfe.fazenda.rj.gov.br")
+                )
+            )
+
+            override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+                Result.success(sampleData())
+        }
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper, parseDispatcher = dispatcher)
 
         viewModel.onQrDetected(RJ_URL)
         advanceUntilIdle()
-        assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+        viewModel.cancelVerification()
 
-        viewModel.onVerificationFailed(ScanFailure.VerificationTimedOut)
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RJ</div>", RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.Scanning)
 
-        val step = viewModel.state.value.step
-        assertTrue(step is ScanState.Error)
-        assertEquals(ScanFailure.VerificationTimedOut, (step as ScanState.Error).failure)
-        val (title, guidance) = scanFailureCopy(ScanFailure.VerificationTimedOut)
-        assertEquals("Tempo esgotado na verificação", title)
-        assertEquals("O portal da SEFAZ demorou para responder. Tente escanear novamente.", guidance)
+        viewModel.onVerificationFailed(ScanFailure.NetworkError)
+        assertTrue(viewModel.state.value.step is ScanState.Scanning)
+    }
+
+    @Test
+    fun `stale verification callbacks are ignored after transitioning to Confirmation`() = runTest(dispatcher) {
+        val scraper = object : NfceScraper {
+            override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+                NfceScrapeException.VerificationRequired(
+                    url = RJ_URL,
+                    stateUf = "RJ",
+                    allowedHosts = listOf("consultadfe.fazenda.rj.gov.br")
+                )
+            )
+
+            override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+                Result.success(sampleData())
+        }
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper, parseDispatcher = dispatcher)
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RJ</div>", RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.Confirmation)
+
+        viewModel.onVerificationFailed(ScanFailure.NetworkError)
+        assertTrue(viewModel.state.value.step is ScanState.Confirmation)
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Outro</div>", RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.Confirmation)
     }
 
     private fun verificationRequiredScraper(): NfceScraper = object : NfceScraper {

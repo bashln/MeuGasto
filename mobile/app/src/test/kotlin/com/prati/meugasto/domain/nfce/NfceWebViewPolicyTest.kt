@@ -89,4 +89,34 @@ class NfceWebViewPolicyTest {
         assertNull(NfceWebViewPolicy.decodeJsEvaluatedHtml("\"\""))
         assertNull(NfceWebViewPolicy.decodeJsEvaluatedHtml("\"   \""))
     }
+
+    @Test
+    fun `rejects empty allowlist blank malformed urls and about blank`() {
+        assertFalse(
+            NfceWebViewPolicy.isAllowedTopLevelNavigation(
+                "https://consultadfe.fazenda.rj.gov.br/consulta",
+                emptyList()
+            )
+        )
+        assertFalse(NfceWebViewPolicy.isAllowedTopLevelNavigation("", rjHosts))
+        assertFalse(NfceWebViewPolicy.isAllowedTopLevelNavigation("   ", rjHosts))
+        assertFalse(NfceWebViewPolicy.isAllowedTopLevelNavigation("not a valid uri ://", rjHosts))
+        assertFalse(NfceWebViewPolicy.isAllowedTopLevelNavigation("about:blank", rjHosts))
+    }
+
+    @Test
+    fun `handles malformed truncated and accented unicode escapes when decoding JS HTML`() {
+        assertEquals(
+            "<html>\\uZZZZ</html>",
+            NfceWebViewPolicy.decodeJsEvaluatedHtml("\"<html>\\uZZZZ</html>\"")
+        )
+        assertEquals(
+            "<html>\\u12",
+            NfceWebViewPolicy.decodeJsEvaluatedHtml("\"<html>\\u12\"")
+        )
+        assertEquals(
+            "<html>Verificação</html>",
+            NfceWebViewPolicy.decodeJsEvaluatedHtml("\"<html>Verifica\\u00E7\\u00E3o</html>\"")
+        )
+    }
 }

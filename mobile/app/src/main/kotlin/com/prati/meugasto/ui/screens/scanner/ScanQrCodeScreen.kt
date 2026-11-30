@@ -143,35 +143,11 @@ fun ScanQrCodeScreen(
                 }
 
                 is ScanState.Processing -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.height(AppSpacing.LG))
-                        Text(
-                            text = "Extraindo dados da nota fiscal...",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    ScannerLoadingState("Extraindo dados da nota fiscal...")
                 }
 
                 is ScanState.HumanVerification -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.height(AppSpacing.LG))
-                        Text(
-                            text = "Aguardando verificação da SEFAZ (${state.stateUf})...",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    ScannerLoadingState("Aguardando verificação da SEFAZ (${state.stateUf})...")
                     NfceVerificationDialog(
                         state = state,
                         onHtmlCaptured = viewModel::onVerificationHtmlCaptured,
@@ -210,6 +186,23 @@ fun ScanQrCodeScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ScannerLoadingState(message: String) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.height(AppSpacing.LG))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 

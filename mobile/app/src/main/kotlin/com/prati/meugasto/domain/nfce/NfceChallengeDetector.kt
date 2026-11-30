@@ -13,16 +13,20 @@ object NfceChallengeDetector {
         "checking your browser",
         "cf-browser-verification",
         "__cf_chl_opt",
-        // reCAPTCHA
         "g-recaptcha",
         "google.com/recaptcha",
-        // hCaptcha
+        "recaptcha.net/recaptcha",
         "h-captcha",
         "js.hcaptcha.com",
         // F5 / TSPD JS challenge
-        "tspd/1.0.1",
+        "/tspd/",
+        "tspd/",
         "bobcmn",
-        "ts-pd"
+        "incapsula",
+        "_incapsula_resource",
+        "verificação humana",
+        "não sou um robô",
+        "verify you are human"
     )
 
     private val WAF_BLOCK_BODY_MARKERS = listOf(
@@ -31,25 +35,23 @@ object NfceChallengeDetector {
         "ray id",
         "enable javascript and cookies",
         "please enable cookies",
-        "verify you are human",
-        "verificação humana",
-        "não sou um robô",
         "captcha",
-        "incapsula",
         "bot protection"
     )
 
     fun isChallengeHtml(html: String): Boolean {
         if (html.isBlank()) return false
-        val normalized = html.lowercase()
-        return CHALLENGE_HTML_MARKERS.any { marker -> normalized.contains(marker) }
+        return containsChallengeMarker(html.lowercase())
     }
 
     fun isChallengeResponse(statusCode: Int, html: String): Boolean {
-        if (isChallengeHtml(html)) return true
-        if (statusCode !in CHALLENGE_STATUS_CODES) return false
         if (html.isBlank()) return false
         val normalized = html.lowercase()
+        if (containsChallengeMarker(normalized)) return true
+        if (statusCode !in CHALLENGE_STATUS_CODES) return false
         return WAF_BLOCK_BODY_MARKERS.any { marker -> normalized.contains(marker) }
     }
+
+    private fun containsChallengeMarker(normalizedHtml: String): Boolean =
+        CHALLENGE_HTML_MARKERS.any { marker -> normalizedHtml.contains(marker) }
 }
