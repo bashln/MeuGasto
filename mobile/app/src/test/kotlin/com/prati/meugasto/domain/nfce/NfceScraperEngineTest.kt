@@ -236,7 +236,7 @@ class NfceScraperEngineTest {
         """.trimIndent()
         val url = "https://consultadfe.fazenda.rj.gov.br/consultaNFCe/paginas/consultaQRCode.faces?p=33260993015006000113651040003070441999999999"
 
-        val result = NfceScraperEngine().parseWithStrategy(html, url)
+        val result = NfceScraperEngine().parseHtml(html, url)
 
         assertTrue(result.isSuccess)
         assertEquals("RJ", result.getOrThrow().supermarket.state)
@@ -244,7 +244,7 @@ class NfceScraperEngineTest {
 
     @Test
     fun `engine rejects URL from unsupported state`() {
-        val result = NfceScraperEngine().parseWithStrategy(
+        val result = NfceScraperEngine().parseHtml(
             "<html></html>",
             "https://www.nfce.fazenda.sp.gov.br/qrcode?p=35260993015006000113651040003070441999999999"
         )
@@ -283,7 +283,7 @@ class NfceScraperEngineTest {
             <div>Emissão: 03/07/2024 09:30:00</div>
         """.trimIndent()
 
-        val result = NfceScraperEngine().parseWithStrategy(
+        val result = NfceScraperEngine().parseHtml(
             html,
             "http://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
         )
@@ -398,5 +398,170 @@ class NfceScraperEngineTest {
         assertEquals("RS", result.getOrThrow().supermarket.state)
         assertEquals(accessKey, result.getOrThrow().accessKey)
         assertEquals(32.88, result.getOrThrow().totalPrice, 0.001)
+    }
+
+    @Test
+    fun `engine returns VerificationRequired on 403 cloudflare challenge`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val challengeHtml = """
+            <html><head><title>Just a moment...</title></head>
+            <body><div class="cf-turnstile"></div></body></html>
+        """.trimIndent()
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = challengeHtml,
+                        status = HttpStatusCode.Forbidden,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        val error = result.exceptionOrNull()
+        assertTrue("Expected VerificationRequired but got $error", error is NfceScrapeException.VerificationRequired)
+        val verification = error as NfceScrapeException.VerificationRequired
+        assertEquals(url, verification.url)
+        assertEquals("RJ", verification.stateUf)
+        assertTrue(verification.allowedHosts.contains("consultadfe.fazenda.rj.gov.br"))
+    }
+
+    @Test
+    fun `engine returns VerificationRequired on 200 TSPD challenge`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val tspdHtml = """
+            <html><head><script src="/TSPD/1.0.1/script.js"></script></head>
+            <body><script>var bobcmn = 1;</script></body></html>
+        """.trimIndent()
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = tspdHtml,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        val error = result.exceptionOrNull()
+        assertTrue("Expected VerificationRequired but got $error", error is NfceScrapeException.VerificationRequired)
+        val verification = error as NfceScrapeException.VerificationRequired
+        assertEquals("RJ", verification.stateUf)
+    }
+
+    @Test
+    fun `engine still returns NetworkFailure on plain 500 server error`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = "<html><body>Internal Server Error</body></html>",
+                        status = HttpStatusCode.InternalServerError,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        assertTrue(result.exceptionOrNull() is NfceScrapeException.NetworkFailure)
+    }
+
+    @Test
+    fun `engine parses HTTP 200 valid receipt even when footer includes recaptcha script`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val receiptWithRecaptchaFooter = """
+            <html>
+                <div class="txtTopo">Mercado RJ</div>
+                <span class="txtFixa">Produto</span>
+                <span class="Rqtd">1</span>
+                <span class="RUN">UN</span>
+                <span class="RVALOR">10,00</span>
+                <div>Emissão: 03/07/2024 09:30:00</div>
+                <footer><script src="https://www.google.com/recaptcha/api.js"></script></footer>
+            </html>
+        """.trimIndent()
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = receiptWithRecaptchaFooter,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        assertTrue("Expected Success but got ${result.exceptionOrNull()}", result.isSuccess)
+        assertEquals("Mercado RJ", result.getOrThrow().supermarket.name)
+    }
+
+    @Test
+    fun `engine returns NetworkFailure on plain 403 without challenge markers`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = "<html><body><h1>403 Forbidden</h1><p>Acesso negado.</p></body></html>",
+                        status = HttpStatusCode.Forbidden,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        assertTrue(result.exceptionOrNull() is NfceScrapeException.NetworkFailure)
+    }
+
+    @Test
+    fun `engine preserves redirected url in VerificationRequired`() = runTest {
+        val initialUrl = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val redirectedUrl = "https://nfce.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler { request ->
+                    if (request.url.host == "consultadfe.fazenda.rj.gov.br") {
+                        respond(
+                            content = "",
+                            status = HttpStatusCode.Found,
+                            headers = headersOf(HttpHeaders.Location, redirectedUrl)
+                        )
+                    } else {
+                        respond(
+                            content = "<html><body><div class=\"cf-turnstile\"></div></body></html>",
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                        )
+                    }
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(initialUrl)
+
+        val error = result.exceptionOrNull()
+        assertTrue("Expected VerificationRequired but got $error", error is NfceScrapeException.VerificationRequired)
+        assertEquals(redirectedUrl, (error as NfceScrapeException.VerificationRequired).url)
     }
 }
