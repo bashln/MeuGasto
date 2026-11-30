@@ -151,18 +151,19 @@ class ScanViewModelTest {
     }
 
     private fun successfulScraper(): NfceScraper = object : NfceScraper {
-        override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.success(
-            NfceScrapedData(
-                accessKey = "33260993015006000113651040003070441999999999",
-                supermarket = NfceSupermarketInfo(name = "Mercado RJ", state = "RJ"),
-                items = listOf(
-                    NfceScrapedItem(name = "Produto", quantity = 1.0, unit = "UN", price = 10.0)
-                ),
-                totalPrice = 10.0,
-                date = "2024-07-03"
-            )
-        )
+        override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.success(sampleData())
+        override fun parseHtml(html: String, url: String): Result<NfceScrapedData> = Result.success(sampleData())
     }
+
+    private fun sampleData(): NfceScrapedData = NfceScrapedData(
+        accessKey = "33260993015006000113651040003070441999999999",
+        supermarket = NfceSupermarketInfo(name = "Mercado RJ", state = "RJ"),
+        items = listOf(
+            NfceScrapedItem(name = "Produto", quantity = 1.0, unit = "UN", price = 10.0)
+        ),
+        totalPrice = 10.0,
+        date = "2024-07-03"
+    )
 
     private class FakePurchaseRepository(
         var result: SavePurchaseResult = SavePurchaseResult(1L, alreadyExisted = false),

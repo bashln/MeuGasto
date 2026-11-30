@@ -399,4 +399,83 @@ class NfceScraperEngineTest {
         assertEquals(accessKey, result.getOrThrow().accessKey)
         assertEquals(32.88, result.getOrThrow().totalPrice, 0.001)
     }
+
+    @Test
+    fun `engine returns VerificationRequired on 403 cloudflare challenge`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val challengeHtml = """
+            <html><head><title>Just a moment...</title></head>
+            <body><div class="cf-turnstile"></div></body></html>
+        """.trimIndent()
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = challengeHtml,
+                        status = HttpStatusCode.Forbidden,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        val error = result.exceptionOrNull()
+        assertTrue("Expected VerificationRequired but got $error", error is NfceScrapeException.VerificationRequired)
+        val verification = error as NfceScrapeException.VerificationRequired
+        assertEquals(url, verification.url)
+        assertEquals("RJ", verification.stateUf)
+        assertTrue(verification.allowedHosts.contains("consultadfe.fazenda.rj.gov.br"))
+    }
+
+    @Test
+    fun `engine returns VerificationRequired on 200 TSPD challenge`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val tspdHtml = """
+            <html><head><script src="/TSPD/1.0.1/script.js"></script></head>
+            <body><script>var bobcmn = 1;</script></body></html>
+        """.trimIndent()
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = tspdHtml,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        val error = result.exceptionOrNull()
+        assertTrue("Expected VerificationRequired but got $error", error is NfceScrapeException.VerificationRequired)
+        val verification = error as NfceScrapeException.VerificationRequired
+        assertEquals("RJ", verification.stateUf)
+    }
+
+    @Test
+    fun `engine still returns NetworkFailure on plain 500 server error`() = runTest {
+        val url = "https://consultadfe.fazenda.rj.gov.br/consulta?p=33260993015006000113651040003070441999999999"
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler {
+                    respond(
+                        content = "<html><body>Internal Server Error</body></html>",
+                        status = HttpStatusCode.InternalServerError,
+                        headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                    )
+                }
+            }
+        }
+
+        val result = NfceScraperEngine(httpClient = client).scrapeUrl(url)
+
+        assertTrue(result.exceptionOrNull() is NfceScrapeException.NetworkFailure)
+    }
 }

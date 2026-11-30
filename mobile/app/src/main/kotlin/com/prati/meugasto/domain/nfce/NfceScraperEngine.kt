@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
 import io.ktor.http.charset
@@ -48,10 +49,18 @@ sealed class NfceScrapeException(
         message: String,
         cause: Throwable? = null
     ) : NfceScrapeException(message, cause)
+
+    class VerificationRequired(
+        val url: String,
+        val stateUf: String,
+        val allowedHosts: List<String>,
+        message: String = "O portal da SEFAZ ($stateUf) exige verificação humana."
+    ) : NfceScrapeException(message)
 }
 
 interface NfceScraper {
     suspend fun scrapeUrl(url: String): Result<NfceScrapedData>
+    fun parseHtml(html: String, url: String): Result<NfceScrapedData>
 }
 
 class NfceScraperEngine(
@@ -99,6 +108,9 @@ class NfceScraperEngine(
             )
         }
     }
+
+    override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+        parseWithStrategy(html, url)
 
     fun parseWithStrategy(html: String, url: String): Result<NfceScrapedData> {
         return try {
@@ -152,10 +164,7 @@ class NfceScraperEngine(
             var htmlBody: String? = null
 
             client.prepareGet(currentUrl) {
-                header(
-                    HttpHeaders.UserAgent,
-                    "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
-                )
+                header(HttpHeaders.UserAgent, MOBILE_USER_AGENT)
                 header(
                     HttpHeaders.Accept,
                     "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
@@ -181,22 +190,27 @@ class NfceScraperEngine(
                     }
 
                     in 200..299 -> {
-                        val channel = response.bodyAsChannel()
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        val out = ByteArrayOutputStream()
-                        var totalBytes = 0
-                        while (!channel.isClosedForRead) {
-                            val read = channel.readAvailable(buffer, 0, buffer.size)
-                            if (read < 0) break
-                            if (read == 0) continue
-                            totalBytes += read
-                            if (totalBytes > MAX_HTML_BYTES) {
-                                throw NfceScrapeException.NetworkFailure("Resposta do portal da SEFAZ excedeu o limite seguro.")
-                            }
-                            out.write(buffer, 0, read)
+                        val body = readResponseBody(response)
+                        if (NfceChallengeDetector.isChallengeHtml(body)) {
+                            throw NfceScrapeException.VerificationRequired(
+                                url = currentUrl,
+                                stateUf = strategy.stateUf,
+                                allowedHosts = strategy.allowedHosts
+                            )
                         }
-                        val charset = response.charset() ?: Charsets.UTF_8
-                        htmlBody = out.toByteArray().toString(charset)
+                        htmlBody = body
+                    }
+
+                    403, 429, 503 -> {
+                        val body = readResponseBody(response)
+                        if (NfceChallengeDetector.isChallengeResponse(status, body)) {
+                            throw NfceScrapeException.VerificationRequired(
+                                url = currentUrl,
+                                stateUf = strategy.stateUf,
+                                allowedHosts = strategy.allowedHosts
+                            )
+                        }
+                        throw NfceScrapeException.NetworkFailure("Portal da SEFAZ retornou erro HTTP $status.")
                     }
 
                     else -> {
@@ -212,14 +226,35 @@ class NfceScraperEngine(
         }
     }
 
+    private suspend fun readResponseBody(response: HttpResponse): String {
+        val channel = response.bodyAsChannel()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        val out = ByteArrayOutputStream()
+        var totalBytes = 0
+        while (!channel.isClosedForRead) {
+            val read = channel.readAvailable(buffer, 0, buffer.size)
+            if (read < 0) break
+            if (read == 0) continue
+            totalBytes += read
+            if (totalBytes > MAX_HTML_BYTES) {
+                throw NfceScrapeException.NetworkFailure("Resposta do portal da SEFAZ excedeu o limite seguro.")
+            }
+            out.write(buffer, 0, read)
+        }
+        val charset = response.charset() ?: Charsets.UTF_8
+        return out.toByteArray().toString(charset)
+    }
+
     private fun isAllowedStrategyRedirectTarget(url: String, strategy: NfceStateStrategy): Boolean {
         val uri = runCatching { URI(url) }.getOrNull() ?: return false
         if (uri.userInfo != null) return false
         return strategy.canHandle(url)
     }
 
-    private companion object {
-        const val MAX_REDIRECTS = 5
-        const val MAX_HTML_BYTES = 2 * 1024 * 1024
+    companion object {
+        const val MOBILE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+        private const val MAX_REDIRECTS = 5
+        private const val MAX_HTML_BYTES = 2 * 1024 * 1024
     }
 }
