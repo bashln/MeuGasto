@@ -5,7 +5,6 @@ object NfceChallengeDetector {
     private val CHALLENGE_STATUS_CODES = setOf(403, 429, 503)
 
     private val CHALLENGE_HTML_MARKERS = listOf(
-        // Cloudflare Turnstile & JS interstitial
         "cf-turnstile",
         "challenges.cloudflare.com",
         "/cdn-cgi/challenge-platform",
@@ -19,11 +18,9 @@ object NfceChallengeDetector {
         "h-captcha",
         "js.hcaptcha.com",
         // F5 / TSPD JS challenge
-        "/tspd/",
         "tspd/",
         "bobcmn",
         "incapsula",
-        "_incapsula_resource",
         "verificação humana",
         "não sou um robô",
         "verify you are human"

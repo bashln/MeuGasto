@@ -93,20 +93,22 @@ class ScanViewModel(
 
     fun cancelVerification() {
         if (_state.value.step is ScanState.HumanVerification) {
-            verificationParseJob?.cancel()
-            verificationParseJob = null
-            lastAttemptedVerificationHtmlKey = null
+            clearVerificationState()
             _state.value = ScanUiState()
         }
     }
 
     fun onVerificationFailed(failure: ScanFailure = ScanFailure.NetworkError) {
         if (_state.value.step is ScanState.HumanVerification) {
-            verificationParseJob?.cancel()
-            verificationParseJob = null
-            lastAttemptedVerificationHtmlKey = null
+            clearVerificationState()
             _state.value = ScanUiState(step = ScanState.Error(failure))
         }
+    }
+
+    private fun clearVerificationState() {
+        verificationParseJob?.cancel()
+        verificationParseJob = null
+        lastAttemptedVerificationHtmlKey = null
     }
 
     fun onCameraUnavailable() {
