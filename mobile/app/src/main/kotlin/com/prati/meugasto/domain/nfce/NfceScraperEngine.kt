@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
 import io.ktor.http.charset
@@ -48,10 +49,18 @@ sealed class NfceScrapeException(
         message: String,
         cause: Throwable? = null
     ) : NfceScrapeException(message, cause)
+
+    class VerificationRequired(
+        val url: String,
+        val stateUf: String,
+        val allowedHosts: List<String>,
+        message: String = "O portal da SEFAZ ($stateUf) exige verificação humana."
+    ) : NfceScrapeException(message)
 }
 
 interface NfceScraper {
     suspend fun scrapeUrl(url: String): Result<NfceScrapedData>
+    fun parseHtml(html: String, url: String): Result<NfceScrapedData>
 }
 
 class NfceScraperEngine(
@@ -72,18 +81,23 @@ class NfceScraperEngine(
         }
     }
 
+    private data class FetchedPage(
+        val html: String,
+        val finalUrl: String
+    )
+
     override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = withContext(Dispatchers.IO) {
         try {
             val normalizedUrl = NfceStateRegistry.promoteKnownPortalToHttps(url, strategies)
             val strategy = resolveStrategyOrThrow(normalizedUrl)
-            val html = fetchPortalHtml(normalizedUrl, strategy)
+            val fetched = fetchPortalHtml(normalizedUrl, strategy)
             val scrapedData = try {
-                strategy.parseHtml(html, normalizedUrl)
-            } catch (e: Exception) {
-                throw NfceScrapeException.ParseFailure(
-                    e.message ?: "Não foi possível extrair os itens da nota fiscal.",
-                    e
-                )
+                parseWith(strategy, fetched.html, fetched.finalUrl)
+            } catch (e: NfceScrapeException.ParseFailure) {
+                if (NfceChallengeDetector.isChallengeHtml(fetched.html)) {
+                    throw verificationRequired(fetched.finalUrl, strategy)
+                }
+                throw e
             }
             Result.success(scrapedData)
         } catch (e: CancellationException) {
@@ -100,23 +114,37 @@ class NfceScraperEngine(
         }
     }
 
-    fun parseWithStrategy(html: String, url: String): Result<NfceScrapedData> {
+    override fun parseHtml(html: String, url: String): Result<NfceScrapedData> {
         return try {
             val normalizedUrl = NfceStateRegistry.promoteKnownPortalToHttps(url, strategies)
             val strategy = resolveStrategyOrThrow(normalizedUrl)
-            val parsed = try {
-                strategy.parseHtml(html, normalizedUrl)
-            } catch (e: Exception) {
-                throw NfceScrapeException.ParseFailure(
-                    e.message ?: "Não foi possível extrair os itens da nota fiscal.",
-                    e
-                )
-            }
-            Result.success(parsed)
+            Result.success(parseWith(strategy, html, normalizedUrl))
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
+
+    private fun parseWith(
+        strategy: NfceStateStrategy,
+        html: String,
+        normalizedUrl: String
+    ): NfceScrapedData = try {
+        strategy.parseHtml(html, normalizedUrl)
+    } catch (e: Exception) {
+        throw NfceScrapeException.ParseFailure(
+            e.message ?: "Não foi possível extrair os itens da nota fiscal.",
+            e
+        )
+    }
+
+    private fun verificationRequired(
+        url: String,
+        strategy: NfceStateStrategy
+    ): NfceScrapeException.VerificationRequired = NfceScrapeException.VerificationRequired(
+        url = url,
+        stateUf = strategy.stateUf,
+        allowedHosts = strategy.allowedHosts
+    )
 
     private fun resolveStrategyOrThrow(normalizedUrl: String): NfceStateStrategy {
         val uri = runCatching { URI(normalizedUrl) }.getOrNull()
@@ -139,7 +167,7 @@ class NfceScraperEngine(
         throw NfceScrapeException.InvalidUrl()
     }
 
-    private suspend fun fetchPortalHtml(initialUrl: String, strategy: NfceStateStrategy): String {
+    private suspend fun fetchPortalHtml(initialUrl: String, strategy: NfceStateStrategy): FetchedPage {
         var currentUrl = initialUrl
         var redirectCount = 0
 
@@ -149,13 +177,10 @@ class NfceScraperEngine(
             }
 
             var nextUrl: String? = null
-            var htmlBody: String? = null
+            var fetchedPage: FetchedPage? = null
 
             client.prepareGet(currentUrl) {
-                header(
-                    HttpHeaders.UserAgent,
-                    "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
-                )
+                header(HttpHeaders.UserAgent, MOBILE_USER_AGENT)
                 header(
                     HttpHeaders.Accept,
                     "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
@@ -181,22 +206,18 @@ class NfceScraperEngine(
                     }
 
                     in 200..299 -> {
-                        val channel = response.bodyAsChannel()
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        val out = ByteArrayOutputStream()
-                        var totalBytes = 0
-                        while (!channel.isClosedForRead) {
-                            val read = channel.readAvailable(buffer, 0, buffer.size)
-                            if (read < 0) break
-                            if (read == 0) continue
-                            totalBytes += read
-                            if (totalBytes > MAX_HTML_BYTES) {
-                                throw NfceScrapeException.NetworkFailure("Resposta do portal da SEFAZ excedeu o limite seguro.")
-                            }
-                            out.write(buffer, 0, read)
+                        fetchedPage = FetchedPage(
+                            html = readResponseBody(response),
+                            finalUrl = currentUrl
+                        )
+                    }
+
+                    403, 429, 503 -> {
+                        val body = readResponseBody(response)
+                        if (NfceChallengeDetector.isChallengeResponse(status, body)) {
+                            throw verificationRequired(currentUrl, strategy)
                         }
-                        val charset = response.charset() ?: Charsets.UTF_8
-                        htmlBody = out.toByteArray().toString(charset)
+                        throw NfceScrapeException.NetworkFailure("Portal da SEFAZ retornou erro HTTP $status.")
                     }
 
                     else -> {
@@ -205,11 +226,30 @@ class NfceScraperEngine(
                 }
             }
 
-            if (htmlBody != null) {
-                return htmlBody!!
+            if (fetchedPage != null) {
+                return fetchedPage!!
             }
             currentUrl = nextUrl ?: throw NfceScrapeException.NetworkFailure("Resposta vazia do portal da SEFAZ.")
         }
+    }
+
+    private suspend fun readResponseBody(response: HttpResponse): String {
+        val channel = response.bodyAsChannel()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        val out = ByteArrayOutputStream()
+        var totalBytes = 0
+        while (!channel.isClosedForRead) {
+            val read = channel.readAvailable(buffer, 0, buffer.size)
+            if (read < 0) break
+            if (read == 0) continue
+            totalBytes += read
+            if (totalBytes > MAX_HTML_BYTES) {
+                throw NfceScrapeException.NetworkFailure("Resposta do portal da SEFAZ excedeu o limite seguro.")
+            }
+            out.write(buffer, 0, read)
+        }
+        val charset = response.charset() ?: Charsets.UTF_8
+        return out.toByteArray().toString(charset)
     }
 
     private fun isAllowedStrategyRedirectTarget(url: String, strategy: NfceStateStrategy): Boolean {
@@ -218,8 +258,10 @@ class NfceScraperEngine(
         return strategy.canHandle(url)
     }
 
-    private companion object {
-        const val MAX_REDIRECTS = 5
+    companion object {
+        const val MOBILE_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+        private const val MAX_REDIRECTS = 5
         const val MAX_HTML_BYTES = 2 * 1024 * 1024
     }
 }

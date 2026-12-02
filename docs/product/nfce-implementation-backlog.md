@@ -25,7 +25,7 @@ Este documento mantém o backlog técnico para evoluir a importação de NFC-e. 
 
 - [ ] Revisar bloqueio estrito de URL fora de HTTPS/allowlist e paths esperados por host.
 - [ ] Revisar timeout, retry e mensagens de erro do WebView por classe de falha.
-- [ ] Reintroduzir fallback WebView somente quando o GET-first falhar por restrição externa.
+- [x] Reintroduzir fallback WebView somente quando o GET-first falhar por restrição externa.
 
 ## Qualidade de dados
 
@@ -50,3 +50,4 @@ Este documento mantém o backlog técnico para evoluir a importação de NFC-e. 
 - 2026-05-16: checklist inicial consolidado.
 - 2026-05-16: estratégia de webscraper para RJ adicionada como piloto.
 - 2026-05-17: RJ adotou GET-first com fallback WebView como processo secundário devido ao anti-bot TSPD.
+- 2026-11-30: adicionado modal visível de verificação humana em WebView quando o GET-first encontra desafio anti-bot (Cloudflare Turnstile, reCAPTCHA, hCaptcha ou TSPD).

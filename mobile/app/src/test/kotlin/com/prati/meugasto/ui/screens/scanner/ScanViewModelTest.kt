@@ -6,6 +6,7 @@ import com.prati.meugasto.data.repository.PurchaseRepository
 import com.prati.meugasto.data.repository.SavePurchaseResult
 import com.prati.meugasto.domain.model.DashboardStats
 import com.prati.meugasto.domain.model.Purchase
+import com.prati.meugasto.domain.nfce.NfceScrapeException
 import com.prati.meugasto.domain.nfce.NfceScrapedData
 import com.prati.meugasto.domain.nfce.NfceScrapedItem
 import com.prati.meugasto.domain.nfce.NfceScraper
@@ -150,19 +151,173 @@ class ScanViewModelTest {
         assertEquals(10.0, repository.saved[1].products.single().price, 0.001)
     }
 
-    private fun successfulScraper(): NfceScraper = object : NfceScraper {
-        override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.success(
-            NfceScrapedData(
-                accessKey = "33260993015006000113651040003070441999999999",
-                supermarket = NfceSupermarketInfo(name = "Mercado RJ", state = "RJ"),
-                items = listOf(
-                    NfceScrapedItem(name = "Produto", quantity = 1.0, unit = "UN", price = 10.0)
-                ),
-                totalPrice = 10.0,
-                date = "2024-07-03"
+    @Test
+    fun `verification required enters HumanVerification and parses receipt once solved`() = runTest(dispatcher) {
+        val allowedHosts = listOf("consultadfe.fazenda.rj.gov.br", "nfce.fazenda.rj.gov.br")
+        val scraper = object : NfceScraper {
+            override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+                NfceScrapeException.VerificationRequired(
+                    url = RJ_URL,
+                    stateUf = "RJ",
+                    allowedHosts = allowedHosts
+                )
+            )
+
+            override fun parseHtml(html: String, url: String): Result<NfceScrapedData> {
+                return if (html.contains("cf-turnstile")) {
+                    Result.failure(NfceScrapeException.ParseFailure("Ainda no desafio"))
+                } else {
+                    Result.success(sampleData())
+                }
+            }
+        }
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper, parseDispatcher = dispatcher)
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+
+        val step = viewModel.state.value.step
+        assertTrue(step is ScanState.HumanVerification)
+        val verification = step as ScanState.HumanVerification
+        assertEquals(RJ_URL, verification.url)
+        assertEquals("RJ", verification.stateUf)
+        assertEquals(allowedHosts, verification.allowedHosts)
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"cf-turnstile\"></div>", RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RJ</div>", RJ_URL)
+        advanceUntilIdle()
+        val confirmed = viewModel.state.value.step
+        assertTrue(confirmed is ScanState.Confirmation)
+        assertEquals("Mercado RJ", (confirmed as ScanState.Confirmation).data.supermarket.name)
+    }
+
+    @Test
+    fun `cancelVerification returns from HumanVerification to Scanning`() = runTest(dispatcher) {
+        val viewModel = ScanViewModel(
+            FakePurchaseRepository(),
+            verificationRequiredScraper(),
+            parseDispatcher = dispatcher
+        )
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+
+        viewModel.cancelVerification()
+
+        assertTrue(viewModel.state.value.step is ScanState.Scanning)
+    }
+
+    @Test
+    fun `onVerificationFailed transitions HumanVerification to VerificationTimedOut and retry returns to Scanning`() =
+        runTest(dispatcher) {
+            val viewModel = ScanViewModel(
+                FakePurchaseRepository(),
+                verificationRequiredScraper(),
+                parseDispatcher = dispatcher
+            )
+
+            viewModel.onQrDetected(RJ_URL)
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.step is ScanState.HumanVerification)
+
+            viewModel.onVerificationFailed(ScanFailure.VerificationTimedOut)
+
+            assertEquals(ScanState.Error(ScanFailure.VerificationTimedOut), viewModel.state.value.step)
+
+            viewModel.retry()
+            assertTrue(viewModel.state.value.step is ScanState.Scanning)
+        }
+
+    @Test
+    fun `stale verification callbacks are ignored after cancelVerification`() = runTest(dispatcher) {
+        val scraper = object : NfceScraper {
+            override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+                NfceScrapeException.VerificationRequired(
+                    url = RJ_URL,
+                    stateUf = "RJ",
+                    allowedHosts = listOf("consultadfe.fazenda.rj.gov.br")
+                )
+            )
+
+            override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+                Result.success(sampleData())
+        }
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper, parseDispatcher = dispatcher)
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+        viewModel.cancelVerification()
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RJ</div>", RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.Scanning)
+
+        viewModel.onVerificationFailed(ScanFailure.NetworkError)
+        assertTrue(viewModel.state.value.step is ScanState.Scanning)
+    }
+
+    @Test
+    fun `stale verification callbacks are ignored after transitioning to Confirmation`() = runTest(dispatcher) {
+        val scraper = object : NfceScraper {
+            override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+                NfceScrapeException.VerificationRequired(
+                    url = RJ_URL,
+                    stateUf = "RJ",
+                    allowedHosts = listOf("consultadfe.fazenda.rj.gov.br")
+                )
+            )
+
+            override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+                Result.success(sampleData())
+        }
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper, parseDispatcher = dispatcher)
+
+        viewModel.onQrDetected(RJ_URL)
+        advanceUntilIdle()
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RJ</div>", RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.Confirmation)
+
+        viewModel.onVerificationFailed(ScanFailure.NetworkError)
+        assertTrue(viewModel.state.value.step is ScanState.Confirmation)
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Outro</div>", RJ_URL)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.step is ScanState.Confirmation)
+    }
+
+    private fun verificationRequiredScraper(): NfceScraper = object : NfceScraper {
+        override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
+            NfceScrapeException.VerificationRequired(
+                url = RJ_URL,
+                stateUf = "RJ",
+                allowedHosts = listOf("consultadfe.fazenda.rj.gov.br")
             )
         )
+
+        override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+            Result.failure(NfceScrapeException.ParseFailure("Sem itens"))
     }
+
+    private fun successfulScraper(): NfceScraper = object : NfceScraper {
+        override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.success(sampleData())
+        override fun parseHtml(html: String, url: String): Result<NfceScrapedData> = Result.success(sampleData())
+    }
+
+    private fun sampleData(): NfceScrapedData = NfceScrapedData(
+        accessKey = "33260993015006000113651040003070441999999999",
+        supermarket = NfceSupermarketInfo(name = "Mercado RJ", state = "RJ"),
+        items = listOf(
+            NfceScrapedItem(name = "Produto", quantity = 1.0, unit = "UN", price = 10.0)
+        ),
+        totalPrice = 10.0,
+        date = "2024-07-03"
+    )
 
     private class FakePurchaseRepository(
         var result: SavePurchaseResult = SavePurchaseResult(1L, alreadyExisted = false),
