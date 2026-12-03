@@ -1,5 +1,7 @@
 package com.prati.meugasto.ui.screens.coverage
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,19 +22,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import com.prati.meugasto.BuildConfig
 import com.prati.meugasto.domain.nfce.NfceCoverage
 import com.prati.meugasto.domain.nfce.NfceCoverageStatus
+import com.prati.meugasto.support.SupportContact
 import com.prati.meugasto.ui.components.AppTopBar
 import com.prati.meugasto.ui.theme.AppShapes
 import com.prati.meugasto.ui.theme.AppSpacing
 
 @Composable
 fun NfceCoverageScreen(onNavigateBack: () -> Unit) {
+    val context = LocalContext.current
     val states = NfceCoverage.states()
     val ready = states.filter { it.status == NfceCoverageStatus.READY }
     val experimental = states.filter { it.status == NfceCoverageStatus.EXPERIMENTAL }
@@ -126,6 +132,17 @@ fun NfceCoverageScreen(onNavigateBack: () -> Unit) {
             }
 
             item {
+                TextButton(
+                    onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_SENDTO,
+                            Uri.parse(SupportContact.mailtoUrl(BuildConfig.VERSION_NAME))
+                        )
+                        runCatching { context.startActivity(intent) }
+                    }
+                ) {
+                    Text("Encontrou um problema? Fale com o suporte")
+                }
                 Spacer(modifier = Modifier.height(AppSpacing.SM))
                 Text(
                     text = "Versão ${BuildConfig.VERSION_NAME}",

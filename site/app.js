@@ -25,13 +25,13 @@
   const STATES = [
     ["AC", "Acre", false], ["AL", "Alagoas", false], ["AP", "Amapá", false],
     ["AM", "Amazonas", false], ["BA", "Bahia", false], ["CE", "Ceará", false],
-    ["DF", "Distrito Federal", false], ["ES", "Espírito Santo", false], ["GO", "Goiás", false],
+    ["DF", "Distrito Federal", false], ["ES", "Espírito Santo", "ready"], ["GO", "Goiás", false],
     ["MA", "Maranhão", false], ["MT", "Mato Grosso", false], ["MS", "Mato Grosso do Sul", false],
     ["MG", "Minas Gerais", false], ["PA", "Pará", false], ["PB", "Paraíba", false],
-    ["PR", "Paraná", false], ["PE", "Pernambuco", false], ["PI", "Piauí", false],
-    ["RJ", "Rio de Janeiro", true], ["RN", "Rio Grande do Norte", false], ["RS", "Rio Grande do Sul", true],
-    ["RO", "Rondônia", false], ["RR", "Roraima", false], ["SC", "Santa Catarina", false],
-    ["SP", "São Paulo", false], ["SE", "Sergipe", false], ["TO", "Tocantins", false]
+    ["PR", "Paraná", false], ["PE", "Pernambuco", "test"], ["PI", "Piauí", false],
+    ["RJ", "Rio de Janeiro", "ready"], ["RN", "Rio Grande do Norte", false], ["RS", "Rio Grande do Sul", "ready"],
+    ["RO", "Rondônia", false], ["RR", "Roraima", false], ["SC", "Santa Catarina", "test"],
+    ["SP", "São Paulo", "test"], ["SE", "Sergipe", false], ["TO", "Tocantins", false]
   ];
 
   // Theme toggle
@@ -87,10 +87,11 @@
   // State coverage grid
   const ufGrid = document.getElementById("uf-grid");
   if (ufGrid) {
-    STATES.sort((a, b) => Number(b[2]) - Number(a[2]) || a[1].localeCompare(b[1], "pt-BR"));
-    ufGrid.innerHTML = STATES.map(([uf, name, supported]) => {
-      const cls = supported ? "uf-chip supported" : "uf-chip";
-      const label = supported ? "Ativo" : "Amostra";
+    const rank = { ready: 0, test: 1 };
+    STATES.sort((a, b) => (rank[a[2]] ?? 2) - (rank[b[2]] ?? 2) || a[1].localeCompare(b[1], "pt-BR"));
+    ufGrid.innerHTML = STATES.map(([uf, name, status]) => {
+      const cls = status === "ready" ? "uf-chip supported" : status === "test" ? "uf-chip test" : "uf-chip";
+      const label = status === "ready" ? "Funciona" : status === "test" ? "Em teste" : "Aguardando";
       return `<div class="${cls}" title="${name}"><span class="uf-code">${uf} · ${name}</span><span class="uf-status">${label}</span></div>`;
     }).join("");
   }

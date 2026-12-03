@@ -19,18 +19,21 @@ derivada do catálogo de portais. Texto de loja, onboarding e Ajustes devem cita
 - Onboarding explica que cada estado tem o próprio portal e que a cobertura
   cresce aos poucos.
 - Erro de estado não suportado diz o que fazer em vez de falhar em silêncio.
+- Canal de suporte no app (Ajustes e Cobertura) e política de privacidade
+  publicada em `site/privacidade.html`, aberta por Ajustes.
 - Nenhum dado da nota sai do aparelho; CPF e nome do consumidor não são lidos.
 
 ## Antes de divulgar (P0)
 
 | Item | Estado | Depende de |
 | --- | --- | --- |
-| Canal de suporte público (e-mail ou formulário) | pendente | decisão do dono |
-| Política de privacidade publicada e linkada no app e na loja | pendente | revisão jurídica do `docs/lgpd/` |
-| Texto da loja sem promessa de cobertura nacional | pendente | este documento |
+| Canal de suporte público (`lnbash93@gmail.com`) | pronto | app, site e política |
+| Política de privacidade publicada e linkada no app e na loja | pronto (revisão jurídica recomendada) | `site/privacidade.html` |
+| Texto da loja sem promessa de cobertura nacional | pronto | `docs/product/store-listing.md` |
 | Validação em nota real de ES, PE, SC e SP | pendente | nota real de cada estado |
 | Versão e `versionCode` atualizados com release assinada | pendente | fluxo de release |
-| Aviso de que o app não substitui o cupom fiscal | pronto | tela de cobertura |
+| Aviso de que o app não substitui o cupom fiscal | pronto | tela de cobertura e loja |
+| Sincronizar canal/URL nos artefatos LGPD (`.lgpd/encarregado.md`) | pendente | branch `lgpd/auditoria-skill` |
 
 ## Depois do lançamento (P1)
 
@@ -55,8 +58,8 @@ derivada do catálogo de portais. Texto de loja, onboarding e Ajustes devem cita
 
 Divulgação pública só começa quando:
 
-1. canal de suporte existe e responde;
-2. política de privacidade está publicada e linkada;
-3. texto da loja e onboarding foram revisados contra `NfceCoverage`;
+1. canal de suporte existe e responde (feito: e-mail no app, site e política);
+2. política de privacidade está publicada e linkada (feito; revisão jurídica recomendada antes do Play);
+3. texto da loja e onboarding foram revisados contra `NfceCoverage` (feito no papel; revisar no dia);
 4. release assinada tem `versionCode` novo;
 5. pelo menos um estado além de RS/RJ foi validado com nota real.
