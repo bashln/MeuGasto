@@ -1,12 +1,19 @@
 package com.prati.meugasto.ui.screens.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -14,6 +21,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.prati.meugasto.BuildConfig
@@ -22,6 +31,7 @@ import com.prati.meugasto.data.local.preferences.UserPreferences
 import com.prati.meugasto.data.remote.supabase.AuthState
 import com.prati.meugasto.domain.model.AppMode
 import com.prati.meugasto.ui.components.AppTopBar
+import com.prati.meugasto.support.SupportContact
 import com.prati.meugasto.ui.components.TopBarAction
 import com.prati.meugasto.ui.theme.AppShapes
 import com.prati.meugasto.ui.theme.AppSpacing
@@ -37,7 +47,8 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onNavigateToLogin: () -> Unit = {},
-    onSignOut: suspend () -> Unit = {}
+    onSignOut: suspend () -> Unit = {},
+    onNavigateToCoverage: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -121,6 +132,73 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToCoverage),
+                shape = AppShapes.Medium,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(AppSpacing.LG),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = AppSpacing.MD)
+                    ) {
+                        Text(
+                            text = "Cobertura da NFC-e",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Veja em quais estados a leitura funciona e o que ainda está em teste.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            SettingsLinkRow(
+                icon = Icons.Default.Email,
+                title = "Fale com o suporte",
+                subtitle = "Dúvidas, erro de leitura e sugestões.",
+                onClick = {
+                    val intent = Intent(
+                        Intent.ACTION_SENDTO,
+                        Uri.parse(SupportContact.mailtoUrl(BuildConfig.VERSION_NAME))
+                    )
+                    runCatching { context.startActivity(intent) }
+                }
+            )
+
+            SettingsLinkRow(
+                icon = Icons.Default.Lock,
+                title = "Política de privacidade",
+                subtitle = "Como o MeuGasto trata seus dados.",
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(SupportContact.PRIVACY_URL))
+                    runCatching { context.startActivity(intent) }
+                }
+            )
 
             val currentThemeMode by preferences.themeMode.collectAsState()
             Card(
@@ -368,6 +446,54 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(AppSpacing.XXL))
+        }
+    }
+}
+
+
+@Composable
+private fun SettingsLinkRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = AppShapes.Medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.LG),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = AppSpacing.MD)
+            ) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

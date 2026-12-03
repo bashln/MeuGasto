@@ -569,6 +569,13 @@ img {
   font-size: 0.85rem;
 }
 
+.uf-chip.test {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--text-muted) 40%, transparent);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
 .uf-chip.supported {
   background: var(--positive-container);
   border-color: color-mix(in srgb, var(--positive) 40%, transparent);

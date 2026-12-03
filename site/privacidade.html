@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidade — MeuGasto</title>
+  <meta name="description" content="Como o MeuGasto trata dados pessoais: modo local por padrão, nuvem opcional, sem anúncios e sem venda de dados." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="MeuGasto início">
+        <span class="brand-name">MeuGasto</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegação">
+        <a href="index.html">Início</a>
+        <a href="index.html#estados">Cobertura</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-sm" href="mailto:lnbash93@gmail.com?subject=Privacidade%20MeuGasto">Falar sobre privacidade</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Política de Privacidade</span>
+          <h1>Seus dados, suas regras</h1>
+          <p>Última atualização: 3 de dezembro de 2026 · Versão do app: 0.5.8.0</p>
+        </div>
+
+        <article class="card" style="padding: 28px; line-height: 1.7;">
+          <h2>Resumo em uma frase</h2>
+          <p>
+            No modo padrão, o MeuGasto não recebe seus dados: compras, itens, preços e listas ficam
+            apenas no seu aparelho. A nuvem é opcional e só existe se você criar conta e ativar o modo
+            nuvem. Não há anúncios, não há venda de dados e não há painel administrativo que leia
+            compras individuais.
+          </p>
+
+          <h2>Quem é o responsável</h2>
+          <p>
+            O MeuGasto é um projeto de software livre (GNU AGPLv3). O responsável pelo tratamento é o
+            mantenedor do projeto, contatável em
+            <a href="mailto:lnbash93@gmail.com">lnbash93@gmail.com</a>.
+            Por ser um agente de tratamento de pequeno porte (ATPP) de baixo risco, o projeto adota a
+            dispensa de Encarregado prevista na Resolução CD/ANPD nº 2/2022, mantendo este canal
+            público de comunicação.
+          </p>
+
+          <h2>Quais dados são tratados</h2>
+
+          <h3>1. Uso local (padrão)</h3>
+          <p>
+            Compras, itens, quantidades, preços, estabelecimento, data, listas de compras, rascunhos e
+            preferências ficam no banco local do aplicativo. Nada é enviado a servidores do MeuGasto.
+            A chave de acesso da NFC-e é guardada apenas como hash SHA-256 no aparelho.
+          </p>
+
+          <h3>2. Leitura da NFC-e</h3>
+          <p>
+            Ao escanear o QR Code, o aplicativo consulta o portal da SEFAZ do estado da nota, como um
+            navegador faria. O portal é operado pelo poder público e é controlador independente dos
+            dados fiscais. O MeuGasto não lê nem armazena CPF, nome do consumidor ou qualquer dado
+            pessoal impresso na nota. Quando o portal exige verificação, a página é aberta dentro do
+            app e o usuário conclui a confirmação ali.
+          </p>
+
+          <h3>3. Nuvem opcional</h3>
+          <p>
+            Se você criar conta e escolher o modo nuvem, são tratados: e-mail, senha (armazenada como
+            hash pelo provedor), identificador de conta e os dados das suas compras e listas. A
+            finalidade é sincronizar entre aparelhos e manter backup. O armazenamento usa Supabase,
+            com isolamento por Row Level Security, e os dados ficam em servidores nos Estados Unidos
+            (<code>us-east-2</code>), com cláusulas-padrão da Resolução CD/ANPD nº 19/2024.
+          </p>
+
+          <h3>4. Métricas agregadas</h3>
+          <p>
+            Nesta versão o aplicativo não envia métricas de uso nem contribui com analytics. Se uma
+            finalidade agregada de preços for ativada no futuro, ela será opt-in, sem identificação de
+            usuário nas tabelas finais e com mínimo de 5 contribuidores por combinação.
+          </p>
+
+          <h3>5. Suporte</h3>
+          <p>
+            Se você escrever para o canal de suporte, os dados da mensagem (endereço de e-mail e
+            conteúdo) são usados apenas para responder e corrigir o problema relatado.
+          </p>
+
+          <h2>Bases legais</h2>
+          <ul>
+            <li><strong>Uso local:</strong> o tratamento ocorre no seu aparelho e não é recebido pelo projeto.</li>
+            <li><strong>Leitura da NFC-e e nuvem:</strong> execução do serviço que você pediu (LGPD, Art. 7º, V).</li>
+            <li><strong>Métricas agregadas futuras:</strong> consentimento opt-in (LGPD, Art. 7º, I).</li>
+            <li><strong>Suporte:</strong> legítimo interesse na resposta e na melhoria do serviço (Art. 7º, IX), limitado ao necessário.</li>
+          </ul>
+
+          <h2>Compartilhamento</h2>
+          <p>
+            Não vendemos, alugamos nem cedemos dados pessoais. O compartilhamento se limita a
+            operadores necessários para o serviço que você escolheu: Supabase (banco e autenticação em
+            nuvem) e GitHub (distribuição do APK e do site). Portais da SEFAZ recebem apenas a consulta
+            da nota, sem identificação do usuário.
+          </p>
+
+          <h2>Retenção e exclusão</h2>
+          <p>
+            Dados locais permanecem até você apagar no app ou desinstalar. Dados na nuvem permanecem
+            enquanto sua conta existir; a exclusão da conta remove os dados associados, ressalvadas
+            cópias de backup do provedor por prazo técnico limitado. Você pode exportar seus dados no
+            próprio app antes de excluir.
+          </p>
+
+          <h2>Seus direitos</h2>
+          <p>
+            Você pode pedir confirmação de tratamento, acesso, correção, anonimização, bloqueio,
+            eliminação, portabilidade e informação sobre compartilhamento, além de revogar
+            consentimentos. Use os controles do app ou escreva para
+            <a href="mailto:lnbash93@gmail.com">lnbash93@gmail.com</a>.
+            Pedidos de ATPP são respondidos em até 15 dias (simplificado) ou 30 dias (completo), nos
+            termos da Resolução CD/ANPD nº 2/2022. Você também pode peticionar à ANPD.
+          </p>
+
+          <h2>Segurança</h2>
+          <p>
+            O app usa HTTPS para consultas e sincronização, armazena tokens em armazenamento
+            criptografado no aparelho, reduz a chave fiscal a hash e aplica Row Level Security por
+            usuário no banco em nuvem. Nenhum sistema é infalível; vulnerabilidades podem ser
+            reportadas conforme o <a href="https://github.com/bashln/MeuGasto/blob/main/SECURITY.md">SECURITY.md</a>.
+          </p>
+
+          <h2>Crianças e adolescentes</h2>
+          <p>
+            O aplicativo não é direcionado a crianças e não coleta idade. Se usado por adolescente, a
+            finalidade continua sendo controle pessoal de gastos, sem publicidade e sem perfilamento.
+          </p>
+
+          <h2>Mudanças nesta política</h2>
+          <p>
+            Mudanças relevantes serão publicadas nesta página com nova data e mencionadas na nota da
+            versão do aplicativo. O código-fonte e o histórico ficam públicos no
+            <a href="https://github.com/bashln/MeuGasto">repositório</a>.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>MeuGasto</strong> · Software livre sob licença
+        <a href="https://github.com/bashln/MeuGasto/blob/main/LICENSE">GNU AGPLv3</a>.
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Início</a>
+        <a href="mailto:lnbash93@gmail.com">Suporte</a>
+        <a href="https://github.com/bashln/MeuGasto">Repositório</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

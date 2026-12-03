@@ -33,7 +33,7 @@ internal fun defaultOnboardingSteps(): List<OnboardingStep> = listOf(
     OnboardingStep(
         icon = Icons.Default.CameraAlt,
         title = "Registro Automático",
-        description = "Aponte a câmera para o QR Code da nota fiscal. O MeuGasto extrai itens, quantidades, preços e supermercados instantaneamente."
+        description = "Aponte a câmera para o QR Code da nota fiscal. O MeuGasto lê o portal da SEFAZ do seu estado e preenche itens, quantidades, preços e o estabelecimento."
     ),
     OnboardingStep(
         icon = Icons.Default.Security,
@@ -42,8 +42,8 @@ internal fun defaultOnboardingSteps(): List<OnboardingStep> = listOf(
     ),
     OnboardingStep(
         icon = Icons.AutoMirrored.Filled.ReceiptLong,
-        title = "Consciência Financeira",
-        description = "Monitore a evolução dos seus gastos, compare preços entre estabelecimentos e mantenha controle real das suas compras."
+        title = "Cobertura por estado",
+        description = "Cada estado tem o próprio sistema de nota fiscal. A leitura automática já funciona em alguns estados e está em teste em outros. Confira a cobertura no app antes de contar com ela — e acompanhe as atualizações."
     )
 )
 
