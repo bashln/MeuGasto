@@ -7,8 +7,8 @@ import com.prati.meugasto.domain.model.Item
 import com.prati.meugasto.domain.model.Purchase
 import com.prati.meugasto.domain.model.Supermarket
 import com.prati.meugasto.domain.nfce.NfceScrapedData
-import com.prati.meugasto.domain.nfce.NfceScraper
-import com.prati.meugasto.domain.nfce.NfceScraperEngine
+import com.prati.meugasto.domain.nfce.NfceImportOutcome
+import com.prati.meugasto.domain.nfce.NfceImportService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +25,7 @@ data class PurchaseSavedEvent(val id: Long)
 
 class ScanViewModel(
     private val repository: PurchaseRepository,
-    private val scraper: NfceScraper = NfceScraperEngine()
+    private val importer: NfceImportService = NfceImportService()
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ScanUiState())
@@ -40,7 +40,34 @@ class ScanViewModel(
         if (_state.value.step != ScanState.Scanning) return
         _state.value = ScanUiState(step = ScanState.Processing)
         viewModelScope.launch {
-            scraper.scrapeUrl(url)
+            when (val outcome = importer.import(url)) {
+                is NfceImportOutcome.Imported -> {
+                    lastScrapedData = outcome.data
+                    _state.value = ScanUiState(step = ScanState.Confirmation(outcome.data))
+                }
+
+                is NfceImportOutcome.NeedsHumanVerification -> {
+                    _state.value = ScanUiState(
+                        step = ScanState.HumanVerification(
+                            url = outcome.url,
+                            reason = outcome.reason,
+                            allowedHosts = importer.allowedHostsFor(outcome.url)
+                        )
+                    )
+                }
+
+                is NfceImportOutcome.Failed -> {
+                    _state.value = ScanUiState(step = ScanState.Error(mapScrapeFailure(outcome.error)))
+                }
+            }
+        }
+    }
+
+    fun onHumanVerificationDone(html: String) {
+        val current = _state.value.step as? ScanState.HumanVerification ?: return
+        _state.value = ScanUiState(step = ScanState.Processing)
+        viewModelScope.launch {
+            importer.importHtml(html, current.url)
                 .onSuccess { data ->
                     lastScrapedData = data
                     _state.value = ScanUiState(step = ScanState.Confirmation(data))
@@ -49,6 +76,12 @@ class ScanViewModel(
                     _state.value = ScanUiState(step = ScanState.Error(mapScrapeFailure(error)))
                 }
         }
+    }
+
+    fun onHumanVerificationCancel() {
+        if (_state.value.isSaving) return
+        lastScrapedData = null
+        _state.value = ScanUiState()
     }
 
     fun onCameraUnavailable() {

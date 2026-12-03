@@ -9,34 +9,36 @@ Este documento mantém o backlog técnico para evoluir a importação de NFC-e. 
 - [x] Validação e sanitização de payload NFC-e
 - [x] Compra importada como somente leitura
 - [x] Testes base de serviço e validações
-- [ ] Arquitetura modular e contrato comum para estratégias por UF
-- [ ] Cobertura robusta por estado com fixtures e testes de contrato
+- [x] Arquitetura modular e contrato comum por família de layout
+- [x] Cobertura inicial com fixtures: RS, RJ, ES, PE, SC, SP
+- [x] Fallback WebView on-device para portais com WAF/JS/captcha
 
 ## Arquitetura e isolamento por UF
 
-- [ ] Criar registry central tipado com metadados por UF, incluindo cUF, URL base, paths permitidos e flags.
-- [ ] Definir a interface única `NfceStateStrategy`.
-- [ ] Implementar orquestrador de estratégias por cUF.
-- [ ] Migrar a lógica de RS para uma estratégia dedicada.
-- [x] Adicionar RJ como segundo estado piloto.
-- [ ] Manter fallback controlado: estratégia da UF, parser genérico e fallback externo.
+- [x] Registry central tipado com metadados por UF, incluindo cUF, hosts e fetch mode.
+- [x] Contrato único `NfceHtmlParser` por família de layout.
+- [x] Orquestrador `NfceImportService` resolvendo UF pela chave.
+- [x] Remoção das estratégias por estado.
+- [x] Resolução por cUF com validação de host da UF.
 
 ## Segurança e robustez
 
-- [ ] Revisar bloqueio estrito de URL fora de HTTPS/allowlist e paths esperados por host.
-- [ ] Revisar timeout, retry e mensagens de erro do WebView por classe de falha.
-- [ ] Reintroduzir fallback WebView somente quando o GET-first falhar por restrição externa.
+- [x] Allowlist estrita de host e redirect por UF, HTTPS obrigatório.
+- [x] Detecção de bloqueio por status e por marcador de corpo.
+- [x] Retry único para falha de rede transitória.
+- [x] WebView sem acesso a arquivo, sem mixed content e navegação limitada à UF.
 
 ## Qualidade de dados
 
 - [ ] Padronizar o contrato de extração de itens, data/hora e estabelecimento.
 - [ ] Validar a coerência entre quantidade, preço unitário e total com tolerância definida.
+- [x] Extrair total de itens, desconto declarado e forma de pagamento.
 
 ## Testes
 
 - [ ] Criar testes de contrato comuns para toda UF.
-- [ ] Versionar fixtures reais por UF e golden tests de parser.
-- [ ] Expandir testes de roteamento, segurança de URL/host/path e fallback.
+- [x] Versionar fixtures por família de layout e golden tests de parser.
+- [x] Expandir testes de roteamento, segurança de URL/host e fallback.
 
 ## Operação e documentação
 
@@ -50,3 +52,4 @@ Este documento mantém o backlog técnico para evoluir a importação de NFC-e. 
 - 2026-05-16: checklist inicial consolidado.
 - 2026-05-16: estratégia de webscraper para RJ adicionada como piloto.
 - 2026-05-17: RJ adotou GET-first com fallback WebView como processo secundário devido ao anti-bot TSPD.
+- 2026-12-03: arquitetura multiestado por família de layout, fallback WebView on-device e fixtures RS/RJ/ES/PE/SC/SP.

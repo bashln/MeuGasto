@@ -97,6 +97,7 @@ fun ScanQrCodeScreen(
         when {
             uiState.isSaving -> Unit
             uiState.step is ScanState.Confirmation -> viewModel.cancelConfirmation()
+            uiState.step is ScanState.HumanVerification -> viewModel.onHumanVerificationCancel()
             else -> onNavigateBack()
         }
     }
@@ -166,6 +167,16 @@ fun ScanQrCodeScreen(
                     )
                 }
 
+                is ScanState.HumanVerification -> {
+                    HumanVerificationScreen(
+                        url = state.url,
+                        reason = state.reason,
+                        allowedHosts = state.allowedHosts,
+                        onDone = viewModel::onHumanVerificationDone,
+                        onCancel = viewModel::onHumanVerificationCancel
+                    )
+                }
+
                 is ScanState.Duplicate -> {
                     DuplicateReceiptScreen(
                         warning = state.warning,
@@ -193,6 +204,11 @@ fun ScanQrCodeScreen(
 sealed class ScanState {
     data object Scanning : ScanState()
     data object Processing : ScanState()
+    data class HumanVerification(
+        val url: String,
+        val reason: com.prati.meugasto.domain.nfce.BlockReason,
+        val allowedHosts: List<String>
+    ) : ScanState()
     data class Confirmation(val data: NfceScrapedData) : ScanState()
     data class Duplicate(val purchaseId: Long, val warning: String? = null) : ScanState()
     data class Error(val failure: ScanFailure) : ScanState()
@@ -207,6 +223,7 @@ sealed interface ScanFailure {
     ) : ScanFailure
     data object NetworkError : ScanFailure
     data object ReceiptParseFailed : ScanFailure
+    data class PortalBlocked(val reason: com.prati.meugasto.domain.nfce.BlockReason) : ScanFailure
     data object SaveFailed : ScanFailure
 }
 
@@ -219,6 +236,8 @@ internal fun mapScrapeFailure(error: Throwable): ScanFailure = when (error) {
         ScanFailure.NetworkError
     is com.prati.meugasto.domain.nfce.NfceScrapeException.ParseFailure ->
         ScanFailure.ReceiptParseFailed
+    is com.prati.meugasto.domain.nfce.NfceScrapeException.Blocked ->
+        ScanFailure.PortalBlocked(error.reason)
     else -> ScanFailure.NetworkError
 }
 
@@ -240,6 +259,8 @@ internal fun scanFailureCopy(failure: ScanFailure): Pair<String, String> = when 
         "Confira sua conexão e tente novamente. O portal do estado também pode estar indisponível."
     ScanFailure.ReceiptParseFailed -> "Não foi possível ler a NFC-e" to
         "O portal respondeu, mas os itens não puderam ser extraídos. Confira se o QR Code está legível e tente novamente."
+    is ScanFailure.PortalBlocked -> "O portal da SEFAZ bloqueou a leitura automática" to
+        "A SEFAZ deste estado exige uma verificação no navegador. Tente novamente pela leitura assistida."
     ScanFailure.SaveFailed -> "Não foi possível salvar a compra" to
         "Os dados foram lidos, mas não puderam ser gravados no aparelho. Tente novamente."
 }
@@ -597,22 +618,45 @@ fun ConfirmationScreen(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer
                     )
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(AppSpacing.LG),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(AppSpacing.LG)
                     ) {
-                        Text(
-                            text = "Total",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        MoneyText(
-                            value = data.totalPrice,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        val discount = data.declaredDiscount
+                        if (discount != null && discount > 0.0) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Desconto",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                MoneyText(
+                                    value = -discount,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(AppSpacing.XS))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Total",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            MoneyText(
+                                value = data.totalPrice,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
                     }
                 }
             }

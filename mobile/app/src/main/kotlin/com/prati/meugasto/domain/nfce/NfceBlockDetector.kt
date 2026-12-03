@@ -1,7 +1,7 @@
 package com.prati.meugasto.domain.nfce
 
 /** Motivo pelo qual o portal não entregou o DANFE para leitura automática. */
-enum class BlockReason { Waf, JavaScriptRequired, Captcha, ParseMismatch }
+enum class BlockReason { Waf, JavaScriptRequired, Captcha, ParseMismatch, BrowserRequired }
 
 /**
  * Distingue página de bloqueio de página de nota fiscal.
