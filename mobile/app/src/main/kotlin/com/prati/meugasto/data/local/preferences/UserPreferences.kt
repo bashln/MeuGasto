@@ -110,6 +110,14 @@ class UserPreferences(context: Context) : AuthPreferences {
         plainPrefs.edit().putBoolean("onboarding_completed", completed).apply()
     }
 
+    /** Aviso de lançamento público: uma vez por versão instalada. */
+    fun isLaunchNoticeSeen(version: String): Boolean =
+        plainPrefs.getString("launch_notice_seen_version", null) == version
+
+    fun markLaunchNoticeSeen(version: String) {
+        plainPrefs.edit().putString("launch_notice_seen_version", version).apply()
+    }
+
     // Supabase Auth tokens & Account
     override fun saveAuthTokens(accessToken: String, refreshToken: String) {
         securePrefs.edit()

@@ -23,6 +23,7 @@ import com.prati.meugasto.ui.navigation.Screen
 import com.prati.meugasto.data.remote.supabase.AuthState
 import com.prati.meugasto.data.remote.supabase.CloudSyncOutcome
 import com.prati.meugasto.domain.model.AppMode
+import com.prati.meugasto.ui.screens.coverage.NfceCoverageScreen
 import com.prati.meugasto.ui.screens.dashboard.DashboardScreen
 import com.prati.meugasto.ui.screens.onboarding.OnboardingScreen
 import com.prati.meugasto.ui.screens.planning.ShoppingListScreen
@@ -136,6 +137,13 @@ class MainActivity : ComponentActivity() {
                 } else {
                 val isOnboardingCompleted = remember { preferences.isOnboardingCompleted() }
                 val startDestination = if (isOnboardingCompleted) Screen.Dashboard.route else Screen.Onboarding.route
+                var showLaunchNotice by remember {
+                    mutableStateOf(!preferences.isLaunchNoticeSeen(BuildConfig.VERSION_NAME))
+                }
+                val dismissLaunchNotice = {
+                    preferences.markLaunchNoticeSeen(BuildConfig.VERSION_NAME)
+                    showLaunchNotice = false
+                }
 
                 val activeBottomNavScreen = BottomNavItems.firstOrNull { it.route == currentDestination?.route }
                 val shouldShowBottomBar = activeBottomNavScreen != null
@@ -229,7 +237,13 @@ class MainActivity : ComponentActivity() {
                                 onNavigateToLists = {
                                     navController.navigate(Screen.Planning.route)
                                 },
-                                onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+                                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                                showLaunchNotice = showLaunchNotice,
+                                onDismissLaunchNotice = dismissLaunchNotice,
+                                onNavigateToCoverage = {
+                                    dismissLaunchNotice()
+                                    navController.navigate(Screen.NfceCoverage.route)
+                                }
                             )
                         }
 
@@ -321,7 +335,14 @@ class MainActivity : ComponentActivity() {
                                 onNavigateBack = { navController.popBackStack() },
                                 onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
                                 onNavigateToLogin = { navController.navigate(Screen.Login.route) },
-                                onSignOut = { authRepository.signOut() }
+                                onSignOut = { authRepository.signOut() },
+                                onNavigateToCoverage = { navController.navigate(Screen.NfceCoverage.route) }
+                            )
+                        }
+
+                        composable(Screen.NfceCoverage.route) {
+                            NfceCoverageScreen(
+                                onNavigateBack = { navController.popBackStack() }
                             )
                         }
 
