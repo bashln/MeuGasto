@@ -1,4 +1,9 @@
 {
+  "runtime": {
+    "debt": true,
+    "hash": "c0ab7545ab4b",
+    "status": 2
+  },
   "shell-syntax": {
     "hash": "e3b0c44298fc",
     "status": 0
