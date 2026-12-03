@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Release tags follow the project format `vMAJOR.MINOR.PATCH.BUILD`; GitHub Releases are the authoritative record of published APKs.
 
+## [0.6.0.0] - 2026-12-03
+
+### Added
+
+- **Leitura de NFC-e por família de layout**: motor resolve a UF pela chave de acesso, valida o host do portal e usa parser dedicado para `#tabResult` (ES, PE, RJ, SC, SP) e SVRS (RS).
+- **Verificação assistida no aparelho**: quando o portal exige navegador ou captcha, a página abre no WebView e o HTML volta para o mesmo parser, sem enviar a nota a servidor.
+- **Cobertura declarada no app**: tela `Ajustes > Cobertura da NFC-e` com estados validados, em teste e ainda não suportados, derivada do catálogo.
+- **Aviso de lançamento público**: cartão único na tela inicial, uma vez por versão instalada.
+- **Canal de suporte e política de privacidade**: e-mail no app e no site; política publicada em `site/privacidade.html`.
+- **Desconto e forma de pagamento**: extração do portal e exibição do desconto na confirmação da compra.
+
+### Changed
+
+- Onboarding deixa de prometer leitura instantânea e passa a explicar cobertura por estado.
+- Texto do site e da loja alinhados à cobertura real; nenhuma promessa de cobertura nacional.
+- Deploy do GitHub Pages em dois jobs, evitando corrida de artefato.
+
+### Fixed
+
+- Parser de quantidade e total para itens com quantidade decimal e valores com milhar.
+- Redirect legítimo entre hosts da mesma UF (ex.: RS para o portal SVRS).
+
 ## [0.4.1.0] - 2026-09-18
 
 ### Added
