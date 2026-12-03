@@ -6,15 +6,20 @@ import com.prati.meugasto.data.repository.PurchaseRepository
 import com.prati.meugasto.domain.model.Item
 import com.prati.meugasto.domain.model.Purchase
 import com.prati.meugasto.domain.model.Supermarket
+import com.prati.meugasto.domain.nfce.NfceScrapeException
 import com.prati.meugasto.domain.nfce.NfceScrapedData
-import com.prati.meugasto.domain.nfce.NfceImportOutcome
-import com.prati.meugasto.domain.nfce.NfceImportService
+import com.prati.meugasto.domain.nfce.NfceScraper
+import com.prati.meugasto.domain.nfce.NfceScraperEngine
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ScanUiState(
     val step: ScanState = ScanState.Scanning,
@@ -25,7 +30,8 @@ data class PurchaseSavedEvent(val id: Long)
 
 class ScanViewModel(
     private val repository: PurchaseRepository,
-    private val importer: NfceImportService = NfceImportService()
+    private val scraper: NfceScraper = NfceScraperEngine(),
+    private val parseDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ScanUiState())
@@ -35,53 +41,74 @@ class ScanViewModel(
     val savedPurchases = savedPurchaseEvents.receiveAsFlow()
 
     private var lastScrapedData: NfceScrapedData? = null
+    private var verificationParseJob: Job? = null
+    private var lastAttemptedVerificationHtmlKey: Pair<Int, Int>? = null
 
     fun onQrDetected(url: String) {
         if (_state.value.step != ScanState.Scanning) return
         _state.value = ScanUiState(step = ScanState.Processing)
         viewModelScope.launch {
-            when (val outcome = importer.import(url)) {
-                is NfceImportOutcome.Imported -> {
-                    lastScrapedData = outcome.data
-                    _state.value = ScanUiState(step = ScanState.Confirmation(outcome.data))
-                }
-
-                is NfceImportOutcome.NeedsHumanVerification -> {
-                    _state.value = ScanUiState(
-                        step = ScanState.HumanVerification(
-                            url = outcome.url,
-                            reason = outcome.reason,
-                            allowedHosts = importer.allowedHostsFor(outcome.url)
-                        )
-                    )
-                }
-
-                is NfceImportOutcome.Failed -> {
-                    _state.value = ScanUiState(step = ScanState.Error(mapScrapeFailure(outcome.error)))
-                }
-            }
-        }
-    }
-
-    fun onHumanVerificationDone(html: String) {
-        val current = _state.value.step as? ScanState.HumanVerification ?: return
-        _state.value = ScanUiState(step = ScanState.Processing)
-        viewModelScope.launch {
-            importer.importHtml(html, current.url)
+            scraper.scrapeUrl(url)
                 .onSuccess { data ->
                     lastScrapedData = data
                     _state.value = ScanUiState(step = ScanState.Confirmation(data))
                 }
                 .onFailure { error ->
-                    _state.value = ScanUiState(step = ScanState.Error(mapScrapeFailure(error)))
+                    _state.value = if (error is NfceScrapeException.VerificationRequired) {
+                        ScanUiState(
+                            step = ScanState.HumanVerification(
+                                url = error.url,
+                                stateUf = error.stateUf,
+                                allowedHosts = error.allowedHosts
+                            )
+                        )
+                    } else {
+                        ScanUiState(step = ScanState.Error(mapScrapeFailure(error)))
+                    }
                 }
         }
     }
 
-    fun onHumanVerificationCancel() {
-        if (_state.value.isSaving) return
-        lastScrapedData = null
-        _state.value = ScanUiState()
+    fun onVerificationHtmlCaptured(html: String, currentUrl: String) {
+        if (_state.value.step !is ScanState.HumanVerification) return
+        if (html.length > NfceScraperEngine.MAX_HTML_BYTES) return
+        if (verificationParseJob?.isActive == true) return
+        val htmlKey = html.length to html.hashCode()
+        if (htmlKey == lastAttemptedVerificationHtmlKey) return
+        lastAttemptedVerificationHtmlKey = htmlKey
+
+        verificationParseJob = viewModelScope.launch {
+            val result = withContext(parseDispatcher) {
+                scraper.parseHtml(html, currentUrl)
+            }
+            if (_state.value.step is ScanState.HumanVerification) {
+                result.onSuccess { data ->
+                    lastScrapedData = data
+                    lastAttemptedVerificationHtmlKey = null
+                    _state.value = ScanUiState(step = ScanState.Confirmation(data))
+                }
+            }
+        }
+    }
+
+    fun cancelVerification() {
+        if (_state.value.step is ScanState.HumanVerification) {
+            clearVerificationState()
+            _state.value = ScanUiState()
+        }
+    }
+
+    fun onVerificationFailed(failure: ScanFailure = ScanFailure.NetworkError) {
+        if (_state.value.step is ScanState.HumanVerification) {
+            clearVerificationState()
+            _state.value = ScanUiState(step = ScanState.Error(failure))
+        }
+    }
+
+    private fun clearVerificationState() {
+        verificationParseJob?.cancel()
+        verificationParseJob = null
+        lastAttemptedVerificationHtmlKey = null
     }
 
     fun onCameraUnavailable() {

@@ -97,7 +97,7 @@ fun ScanQrCodeScreen(
         when {
             uiState.isSaving -> Unit
             uiState.step is ScanState.Confirmation -> viewModel.cancelConfirmation()
-            uiState.step is ScanState.HumanVerification -> viewModel.onHumanVerificationCancel()
+            uiState.step is ScanState.HumanVerification -> viewModel.cancelVerification()
             else -> onNavigateBack()
         }
     }
@@ -143,19 +143,17 @@ fun ScanQrCodeScreen(
                 }
 
                 is ScanState.Processing -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.height(AppSpacing.LG))
-                        Text(
-                            text = "Extraindo dados da nota fiscal...",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    ScannerLoadingState("Extraindo dados da nota fiscal...")
+                }
+
+                is ScanState.HumanVerification -> {
+                    ScannerLoadingState("Aguardando verificação da SEFAZ (${state.stateUf})...")
+                    NfceVerificationDialog(
+                        state = state,
+                        onHtmlCaptured = viewModel::onVerificationHtmlCaptured,
+                        onCancel = viewModel::cancelVerification,
+                        onFailed = viewModel::onVerificationFailed
+                    )
                 }
 
                 is ScanState.Confirmation -> {
@@ -164,16 +162,6 @@ fun ScanQrCodeScreen(
                         isSaving = uiState.isSaving,
                         onConfirm = viewModel::confirmPurchase,
                         onCancel = viewModel::cancelConfirmation
-                    )
-                }
-
-                is ScanState.HumanVerification -> {
-                    HumanVerificationScreen(
-                        url = state.url,
-                        reason = state.reason,
-                        allowedHosts = state.allowedHosts,
-                        onDone = viewModel::onHumanVerificationDone,
-                        onCancel = viewModel::onHumanVerificationCancel
                     )
                 }
 
@@ -201,12 +189,29 @@ fun ScanQrCodeScreen(
     }
 }
 
+@Composable
+private fun ScannerLoadingState(message: String) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.height(AppSpacing.LG))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
 sealed class ScanState {
     data object Scanning : ScanState()
     data object Processing : ScanState()
     data class HumanVerification(
         val url: String,
-        val reason: com.prati.meugasto.domain.nfce.BlockReason,
+        val stateUf: String,
         val allowedHosts: List<String>
     ) : ScanState()
     data class Confirmation(val data: NfceScrapedData) : ScanState()
@@ -222,8 +227,8 @@ sealed interface ScanFailure {
         val supportedUfs: List<String>
     ) : ScanFailure
     data object NetworkError : ScanFailure
+    data object VerificationTimedOut : ScanFailure
     data object ReceiptParseFailed : ScanFailure
-    data class PortalBlocked(val reason: com.prati.meugasto.domain.nfce.BlockReason) : ScanFailure
     data object SaveFailed : ScanFailure
 }
 
@@ -236,8 +241,6 @@ internal fun mapScrapeFailure(error: Throwable): ScanFailure = when (error) {
         ScanFailure.NetworkError
     is com.prati.meugasto.domain.nfce.NfceScrapeException.ParseFailure ->
         ScanFailure.ReceiptParseFailed
-    is com.prati.meugasto.domain.nfce.NfceScrapeException.Blocked ->
-        ScanFailure.PortalBlocked(error.reason)
     else -> ScanFailure.NetworkError
 }
 
@@ -257,10 +260,10 @@ internal fun scanFailureCopy(failure: ScanFailure): Pair<String, String> = when 
     }
     ScanFailure.NetworkError -> "Não foi possível consultar a SEFAZ" to
         "Confira sua conexão e tente novamente. O portal do estado também pode estar indisponível."
+    ScanFailure.VerificationTimedOut -> "Tempo esgotado na verificação" to
+        "O portal da SEFAZ demorou para responder. Tente escanear novamente."
     ScanFailure.ReceiptParseFailed -> "Não foi possível ler a NFC-e" to
         "O portal respondeu, mas os itens não puderam ser extraídos. Confira se o QR Code está legível e tente novamente."
-    is ScanFailure.PortalBlocked -> "O portal da SEFAZ bloqueou a leitura automática" to
-        "A SEFAZ deste estado exige uma verificação no navegador. Tente novamente pela leitura assistida."
     ScanFailure.SaveFailed -> "Não foi possível salvar a compra" to
         "Os dados foram lidos, mas não puderam ser gravados no aparelho. Tente novamente."
 }

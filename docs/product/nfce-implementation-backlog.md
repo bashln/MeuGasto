@@ -17,16 +17,16 @@ Este documento mantém o backlog técnico para evoluir a importação de NFC-e. 
 
 - [x] Registry central tipado com metadados por UF, incluindo cUF, hosts e fetch mode.
 - [x] Contrato único `NfceHtmlParser` por família de layout.
-- [x] Orquestrador `NfceImportService` resolvendo UF pela chave.
+- [x] Motor `NfceScraperEngine` resolvendo a UF pela chave de acesso.
 - [x] Remoção das estratégias por estado.
 - [x] Resolução por cUF com validação de host da UF.
 
 ## Segurança e robustez
 
 - [x] Allowlist estrita de host e redirect por UF, HTTPS obrigatório.
-- [x] Detecção de bloqueio por status e por marcador de corpo.
-- [x] Retry único para falha de rede transitória.
+- [x] Detecção de bloqueio por status e por marcador de corpo (WAF, JS, captcha).
 - [x] WebView sem acesso a arquivo, sem mixed content e navegação limitada à UF.
+- [x] Fallback WebView somente quando o GET-first falhar por restrição externa.
 
 ## Qualidade de dados
 
@@ -53,3 +53,4 @@ Este documento mantém o backlog técnico para evoluir a importação de NFC-e. 
 - 2026-05-16: estratégia de webscraper para RJ adicionada como piloto.
 - 2026-05-17: RJ adotou GET-first com fallback WebView como processo secundário devido ao anti-bot TSPD.
 - 2026-12-03: arquitetura multiestado por família de layout, fallback WebView on-device e fixtures RS/RJ/ES/PE/SC/SP.
+- 2026-11-30: adicionado modal visível de verificação humana em WebView quando o GET-first encontra desafio anti-bot (Cloudflare Turnstile, reCAPTCHA, hCaptcha ou TSPD).

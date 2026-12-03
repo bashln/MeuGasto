@@ -48,7 +48,20 @@ internal object NfcePortalReader {
             }
         }
 
-        return Totals(itemsTotal = itemsTotal, discount = discount, amountToPay = amountToPay)
+        return Totals(itemsTotal = itemsTotal, discount = discount, amountToPay = amountToPay).let { totals ->
+            if (totals.amountToPay != null || totals.itemsTotal != null) return totals
+
+            val text = doc.text()
+            totals.copy(
+                amountToPay = moneyAfterLabel(text, "valor a pagar"),
+                itemsTotal = moneyAfterLabel(text, "valor total")
+            )
+        }
+    }
+
+    private fun moneyAfterLabel(text: String, label: String): Double? {
+        val pattern = Regex("""(?i)$label[^0-9]*([\d.,]+)""")
+        return pattern.find(text)?.groupValues?.get(1)?.let(NfcePortalDataParser::parseCurrency)
     }
 
     fun paymentMethod(doc: Document): String? {
@@ -62,7 +75,8 @@ internal object NfcePortalReader {
     }
 
     fun itemName(row: Element): String? =
-        row.selectFirst(".txtTit")?.text()?.trim()?.replace(Regex("\\s+"), " ")?.takeIf(String::isNotBlank)
+        (row.selectFirst(".txtTit") ?: row.selectFirst(".txtFixa"))
+            ?.text()?.trim()?.replace(Regex("\\s+"), " ")?.takeIf(String::isNotBlank)
 
     fun itemCode(row: Element): String? =
         row.selectFirst(".RCod")?.text()?.filter(Char::isDigit)?.takeIf(String::isNotBlank)
@@ -79,7 +93,8 @@ internal object NfcePortalReader {
     }
 
     fun itemPrice(row: Element): Double? =
-        row.selectFirst(".valor")?.text()?.let(NfcePortalDataParser::parseCurrency)
+        (row.selectFirst(".valor") ?: row.selectFirst(".RVALOR"))
+            ?.text()?.let(NfcePortalDataParser::parseCurrency)
 
     fun date(html: String): String =
         NfcePortalDataParser.parseEmissionDate(html)

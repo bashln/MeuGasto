@@ -51,7 +51,7 @@ NfcePortalSpec(
 1. Salve o HTML em `mobile/app/src/test/resources/nfce/<uf>-<layout>.html`.
 2. Remova nome do consumidor, CPF, endereço e qualquer chave real.
 3. Troque o nome do mercado e o CNPJ por valores fictícios.
-4. Rode o gate de higiene; ele barra CPF no formato `000.000.000-00`:
+4. Rode o gate de higiene; ele barra CPF no formato `NNN.NNN.NNN-NN`:
 
    ```sh
    make guardrails

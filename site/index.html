@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeuGasto — Controle de gastos de supermercado via QR Code da NFC-e</title>
+  <meta name="description" content="Aplicativo Android nativo e open source para registrar compras de supermercado, farmácia e posto pelo QR Code da NFC-e, sem digitação manual e com privacidade por design." />
+  <meta property="og:title" content="MeuGasto — Controle de gastos via NFC-e" />
+  <meta property="og:description" content="Escaneie o QR Code da nota fiscal e acompanhe seus gastos automaticamente no Android. Local-First, sem anúncios e código aberto." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="screenshots/inicio.jpg" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand" aria-label="MeuGasto início">
+        <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#C2410C"/>
+          <rect x="14" y="14" width="14" height="14" rx="3" stroke="#FFFFFF" stroke-width="3.5"/>
+          <rect x="36" y="14" width="14" height="14" rx="3" stroke="#FFFFFF" stroke-width="3.5"/>
+          <rect x="14" y="36" width="14" height="14" rx="3" stroke="#FFFFFF" stroke-width="3.5"/>
+          <path d="M37 37h5v5h-5zM45 37h5v5h-5zM37 45h5v5h-5zM45 45h5v5h-5z" fill="#FFFFFF"/>
+        </svg>
+        <span class="brand-name">MeuGasto</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#telas">Telas</a>
+        <a href="#privacidade">Privacidade</a>
+        <a href="#estados">Estados</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+        <a id="header-download-btn" class="btn btn-primary btn-sm" href="https://github.com/bashln/MeuGasto/releases/latest" target="_blank" rel="noopener noreferrer">
+          Baixar APK
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill-badge">
+            <span class="dot" aria-hidden="true"></span>
+            Open Source · GNU AGPLv3 · Android 8.0+
+          </div>
+          <h1>Seus gastos de supermercado, sem digitar uma linha.</h1>
+          <p class="hero-subtitle">
+            Escaneie o QR Code da NFC-e no caixa e registre automaticamente estabelecimento, data, itens, quantidades e preços direto no seu aparelho.
+          </p>
+          <div class="hero-cta">
+            <a id="hero-download-btn" class="btn btn-primary btn-lg" href="https://github.com/bashln/MeuGasto/releases/latest" target="_blank" rel="noopener noreferrer">
+              Baixar APK mais recente
+            </a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/bashln/MeuGasto" target="_blank" rel="noopener noreferrer">
+              Código no GitHub
+            </a>
+          </div>
+          <p id="release-meta" class="release-meta">
+            Distribuição direta via GitHub Releases · Sem Google Play Services obrigatório
+          </p>
+          <ul class="hero-highlights">
+            <li><strong>Local-First</strong><span>Funciona 100% offline com banco SQLite no aparelho</span></li>
+            <li><strong>Zero digitação</strong><span>Extração direta do portal da SEFAZ pelo QR Code</span></li>
+            <li><strong>Privacidade real</strong><span>Sem venda de dados, sem rastreadores, sem anúncios</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-visual">
+          <div class="phone-frame">
+            <img src="screenshots/inicio.jpg" alt="Tela inicial do MeuGasto mostrando total gasto, quantidade de compras, itens únicos, ticket médio e ações rápidas" width="360" height="800" loading="eager" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Fluxo em segundos</span>
+          <h2>Do cupom fiscal ao controle financeiro</h2>
+          <p>Substitua planilhas manuais por um hábito automático que começa na saída do mercado.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="card step-card">
+            <div class="step-num">1</div>
+            <h3>Escaneie o QR Code</h3>
+            <p>Aponte a câmera para o QR Code impresso na NFC-e de supermercados, farmácias ou postos.</p>
+          </article>
+          <article class="card step-card">
+            <div class="step-num">2</div>
+            <h3>Extração automática</h3>
+            <p>O app identifica o estado, consulta o portal da SEFAZ com validação estrita de URL e extrai todos os itens e preços.</p>
+          </article>
+          <article class="card step-card">
+            <div class="step-num">3</div>
+            <h3>Analise e economize</h3>
+            <p>Acompanhe gastos por período, compare preços por peso/volume no corredor e planeje listas de compras.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="telas" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Capturas reais do aplicativo</span>
+          <h2>Conheça o MeuGasto por dentro</h2>
+          <p>Interface nativa em Kotlin + Jetpack Compose com Material 3. Nomes de estabelecimentos ocultados para privacidade.</p>
+        </div>
+
+        <div class="showcase-grid">
+          <div class="showcase-tabs" role="tablist" aria-label="Telas do aplicativo">
+            <button class="tab-card active" role="tab" aria-selected="true" data-screen="inicio" type="button">
+              <span class="tab-title">Início e Resumo</span>
+              <span class="tab-desc">Total gasto por período, quantidade de compras, itens únicos, ticket médio e atalhos para scanner, comparador e listas.</span>
+            </button>
+            <button class="tab-card" role="tab" aria-selected="false" data-screen="compras" type="button">
+              <span class="tab-title">Histórico de Compras</span>
+              <span class="tab-desc">Busca instantânea por estabelecimento ou produto, com filtros por mercados, farmácias e postos.</span>
+            </button>
+            <button class="tab-card" role="tab" aria-selected="false" data-screen="relatorios" type="button">
+              <span class="tab-title">Relatórios e Tendências</span>
+              <span class="tab-desc">Evolução dos gastos por data e distribuição por estabelecimento para enxergar onde o orçamento pesa.</span>
+            </button>
+            <button class="tab-card" role="tab" aria-selected="false" data-screen="comparador" type="button">
+              <span class="tab-title">Comparador de Preços</span>
+              <span class="tab-desc">Compare embalagens diferentes por kg, g, L, ml ou unidade direto no corredor sem salvar lixo no histórico.</span>
+            </button>
+          </div>
+
+          <div class="showcase-preview">
+            <div class="phone-frame phone-frame-lg">
+              <img id="showcase-img" src="screenshots/inicio.jpg" alt="Tela Início do MeuGasto" width="360" height="800" />
+            </div>
+            <p id="showcase-caption" class="showcase-caption">
+              <strong>Início:</strong> resumo mensal de gastos, ticket médio e acesso rápido ao leitor de NFC-e.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacidade" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Arquitetura verificável</span>
+          <h2>Privacidade como restrição de engenharia</h2>
+          <p>Nem nós sabemos quanto você gasta. O código é aberto e auditável por qualquer pessoa.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card feature-card">
+            <div class="feature-badge badge-green">Local-First</div>
+            <h3>Dados no seu dispositivo</h3>
+            <p>O banco local Room (SQLite) é a fonte de verdade. Você usa o app completo sem criar conta e sem depender de internet para consultar suas compras.</p>
+          </article>
+          <article class="card feature-card">
+            <div class="feature-badge badge-blue">Criptografia</div>
+            <h3>Chave fiscal protegida</h3>
+            <p>A chave de acesso de 44 dígitos da NFC-e é reduzida a SHA-256 no aparelho e nunca fica armazenada em texto puro no banco de dados.</p>
+          </article>
+          <article class="card feature-card">
+            <div class="feature-badge badge-purple">Nuvem opcional</div>
+            <h3>Isolamento e k-anonymity</h3>
+            <p>Se optar por sincronizar na nuvem, seus dados são isolados por Row Level Security (RLS) e métricas agregadas exigem no mínimo 5 contribuidores.</p>
+          </article>
+          <article class="card feature-card">
+            <div class="feature-badge badge-orange">Zero excesso</div>
+            <h3>Permissões mínimas</h3>
+            <p>Apenas câmera (para ler o QR Code) e internet (para consultar a SEFAZ). Permissão de microfone é explicitamente bloqueada no manifesto.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="estados" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Integração SEFAZ</span>
+          <h2>Cobertura de NFC-e por estado</h2>
+          <p>Cada UF possui um portal próprio. Novas estratégias estaduais são adicionadas com base em amostras reais de QR Code.</p>
+        </div>
+
+        <div class="card coverage-card">
+          <div class="coverage-summary">
+            <div class="coverage-stat">
+              <span class="stat-value text-positive">2</span>
+              <span class="stat-label">Estados suportados (RS, RJ)</span>
+            </div>
+            <div class="coverage-stat">
+              <span class="stat-value">25</span>
+              <span class="stat-label">Estados aguardando amostras</span>
+            </div>
+            <a class="btn btn-secondary btn-sm" href="https://github.com/bashln/MeuGasto/issues" target="_blank" rel="noopener noreferrer">
+              Contribuir com amostra
+            </a>
+          </div>
+
+          <div id="uf-grid" class="uf-grid" aria-label="Lista de estados brasileiros e status de suporte"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section cta-section">
+      <div class="container">
+        <div class="cta-box">
+          <h2>Pronto para testar no seu Android?</h2>
+          <p>Baixe o APK assinado diretamente do GitHub Releases ou compile você mesmo a partir do código-fonte.</p>
+          <div class="hero-cta">
+            <a id="footer-download-btn" class="btn btn-light btn-lg" href="https://github.com/bashln/MeuGasto/releases/latest" target="_blank" rel="noopener noreferrer">
+              Baixar APK (GitHub Releases)
+            </a>
+            <a class="btn btn-outline-light btn-lg" href="https://github.com/bashln/MeuGasto/blob/main/README.md" target="_blank" rel="noopener noreferrer">
+              Ler documentação
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>MeuGasto</strong> · Software livre sob licença
+        <a href="https://github.com/bashln/MeuGasto/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU AGPLv3</a>.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/bashln/MeuGasto" target="_blank" rel="noopener noreferrer">Repositório</a>
+        <a href="https://github.com/bashln/MeuGasto/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/bashln/MeuGasto/blob/main/docs/architecture/privacy.md" target="_blank" rel="noopener noreferrer">Privacidade</a>
+        <a href="https://github.com/bashln/MeuGasto/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Segurança</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

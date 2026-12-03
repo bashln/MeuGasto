@@ -12,7 +12,9 @@ import org.jsoup.Jsoup
 internal class TabResultParser : NfceHtmlParser {
     override fun parse(html: String, qr: NfceQrCode): NfceScrapedData {
         val doc = Jsoup.parse(html)
-        val items = doc.select("#tabResult tr")
+        val rows = doc.select("#tabResult tr").takeIf { it.isNotEmpty() }
+            ?: doc.select("tr")
+        val items = rows
             .mapNotNull { row ->
                 val name = NfcePortalReader.itemName(row) ?: return@mapNotNull null
                 val price = NfcePortalReader.itemPrice(row) ?: return@mapNotNull null

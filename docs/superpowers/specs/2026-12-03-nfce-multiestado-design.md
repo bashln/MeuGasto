@@ -176,15 +176,12 @@ Room/Supabase — sem migration. `totalPrice` segue sendo o valor a pagar.
 
 ### 4. Pipeline
 
-```kotlin
-sealed interface NfceImportOutcome {
-    data class Imported(val data: NfceScrapedData) : NfceImportOutcome
-    data class NeedsHumanVerification(val url: String, val reason: BlockReason) : NfceImportOutcome
-    data class Failed(val error: NfceScrapeException) : NfceImportOutcome
-}
-```
+O motor já existente (`NfceScraperEngine`) absorve a pipeline: `scrapeUrl`
+devolve `Result<NfceScrapedData>` e, quando o portal exige verificação, falha com
+`NfceScrapeException.VerificationRequired(url, stateUf, allowedHosts)`. O ViewModel
+usa esse erro para abrir o WebView e depois chama `parseHtml(html, finalUrl)`.
 
-`NfceImportService`:
+Passos:
 1. valida URL e resolve spec (host, https, sem userinfo);
 2. `WEBVIEW` → `NeedsHumanVerification` direto;
 3. `HTTP_GET` → fetch com redirects limitados e tamanho máximo (lógica atual);
@@ -198,11 +195,12 @@ Detecção de bloqueio ignora o status quando o corpo é desafio: SP devolve **2
 com "Request Rejected". Por isso os marcadores de corpo são obrigatórios, não
 apenas 403/429/503.
 
-`BlockReason`: `Waf`, `JavaScriptRequired`, `Captcha`, `ParseMismatch`.
+A detecção usa `NfceChallengeDetector` (Cloudflare/TSPD/recaptcha) e a política de
+navegação usa `NfceWebViewPolicy`, ambos já em dev.
 
 ### 5. WebView
 
-`HumanVerificationScreen` (Compose + `AndroidView`):
+`NfceVerificationDialog` (Compose + `AndroidView`, já existente em dev):
 - carrega a URL com JS e DOM storage; sem acesso a arquivo; sem mixed content;
 - `shouldOverrideUrlLoading` só permite hosts do spec; fora disso, bloqueia;
 - botão "Concluir leitura" habilita em `onPageFinished`;
@@ -214,10 +212,9 @@ dois caminhos de fetch.
 
 ### 6. UI/estado
 
-`ScanState` ganha `HumanVerification(url, reason)`. `ScanViewModel`:
-`onQrDetected` → import service; `NeedsHumanVerification` → estado;
-`onHumanVerificationDone(html)` → parse e segue para `Confirmation`;
-`onHumanVerificationFailed` → erro com retry.
+`ScanState.HumanVerification(url, stateUf, allowedHosts)` já existe em dev.
+`ScanViewModel`: `onQrDetected` → motor; `VerificationRequired` → estado;
+`onVerificationHtmlCaptured(html, currentUrl)` → parse e segue para `Confirmation`.
 
 ### 7. Erros
 
