@@ -4,8 +4,8 @@
 **Cenário**: C (Híbrido) — base em produção v0.5.8.0 + features novas em desenvolvimento
 **Enquadramento declarativo**: ATPP — Res. CD/ANPD nº 2/2022 (sujeito a verificação de alto risco)
 **Início**: 2026-11-24
-**Última atualização**: 2026-11-24
-**Encarregado / Canal**: Rota B — ATPP dispensado de Encarregado formal. Canal: `bashln.unusable270@aleeas.com`. URL pública da política ainda pendente. Ver `.lgpd/encarregado.md`.
+**Última atualização**: 2026-12-03
+**Encarregado / Canal**: Rota B — ATPP dispensado de Encarregado formal. Canal: `lnbash93@gmail.com`. Política publicada em `https://bashln.github.io/MeuGasto/privacidade.html` desde 2026-12-03. Ver `.lgpd/encarregado.md`.
 
 ## Escopo verificado vs. fora do repositório
 
@@ -18,7 +18,7 @@
 - [x] L1 — Legacy retrofit (discovery + gaps)
 - [x] L2 — Data mapping (10 atividades, 0 trackers de terceiro)
 - [x] L3 — Legal basis (proposta; validação jurídica pendente em D3)
-- [x] L4 — Encarregado / canal ATPP (canal: `bashln.unusable270@aleeas.com`)
+- [x] L4 — Encarregado / canal ATPP (canal: `lnbash93@gmail.com`, política publicada em 2026-12-03)
 - [x] L5 — Vendors, DPA e transferência internacional (5 fornecedores, 2 fichas de transferência)
 - [ ] L2 — Data mapping
 - [ ] L3 — Legal basis
