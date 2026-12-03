@@ -20,7 +20,13 @@ data class NfceScrapedData(
     val supermarket: NfceSupermarketInfo,
     val items: List<NfceScrapedItem>,
     val totalPrice: Double,
-    val date: String
+    val date: String,
+    /** Soma dos itens antes de desconto/acréscimo, quando o portal declara. */
+    val itemsTotal: Double? = null,
+    /** Desconto declarado pelo portal, quando presente. */
+    val declaredDiscount: Double? = null,
+    /** Forma de pagamento declarada pelo portal, quando presente. */
+    val paymentMethod: String? = null
 )
 
 @Serializable
