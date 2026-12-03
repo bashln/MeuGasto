@@ -10,6 +10,8 @@ import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.LocalPharmacy
@@ -48,7 +50,10 @@ fun DashboardScreen(
     onNavigateToPurchaseDetail: (Long) -> Unit,
     onNavigateToPriceComparison: () -> Unit = {},
     onNavigateToLists: () -> Unit = {},
-    onNavigateToSettings: () -> Unit = {}
+    onNavigateToSettings: () -> Unit = {},
+    showLaunchNotice: Boolean = false,
+    onDismissLaunchNotice: () -> Unit = {},
+    onNavigateToCoverage: () -> Unit = {}
 ) {
     val allPurchases by repository.getPurchases().collectAsState(initial = emptyList())
     val stats by repository.getDashboardStats().collectAsState(
@@ -118,6 +123,13 @@ fun DashboardScreen(
         ) {
             item {
                 Spacer(modifier = Modifier.height(AppSpacing.SM))
+                if (showLaunchNotice) {
+                    LaunchNoticeCard(
+                        onOpenCoverage = onNavigateToCoverage,
+                        onDismiss = onDismissLaunchNotice
+                    )
+                    Spacer(modifier = Modifier.height(AppSpacing.LG))
+                }
                 PeriodSelector(
                     selectedPeriod = selectedPeriod,
                     periods = periods,
@@ -533,8 +545,7 @@ fun PurchaseListItem(purchase: Purchase, onClick: () -> Unit) {
 }
 
 /** Filtra compras de um mês relativo ao atual (0 = atual, 1 = anterior). */
-private fun filterByMonthOffset(purchases: List<Purchase>, monthsAgo: Int): List<Purchase> {
-    val cal = Calendar.getInstance()
+private fun filterByMonthOffset(purchases: List<Purchase>, monthsAgo: Int): List<Purchase> {    val cal = Calendar.getInstance()
     cal.add(Calendar.MONTH, -monthsAgo)
     val month = cal.get(Calendar.MONTH)
     val year = cal.get(Calendar.YEAR)
@@ -544,6 +555,68 @@ private fun filterByMonthOffset(purchases: List<Purchase>, monthsAgo: Int): List
             parts.size >= 3 && parts[1].toInt() - 1 == month && parts[0].toInt() == year
         } catch (_: Exception) {
             false
+        }
+    }
+}
+
+/**
+ * Aviso único de lançamento público. Some depois de "Entendi" ou ao abrir a
+ * cobertura, e reaparece apenas em versão nova.
+ */
+@Composable
+private fun LaunchNoticeCard(
+    onOpenCoverage: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppShapes.Medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Column(modifier = Modifier.padding(AppSpacing.LG)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Science,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = "O MeuGasto agora é público",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = AppSpacing.SM)
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Fechar aviso",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+            Text(
+                text = "A leitura de NFC-e depende do portal de cada estado. Veja o que já funciona e o que ainda está em teste antes de contar com ela.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text("Agora não", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                TextButton(onClick = onOpenCoverage) {
+                    Text("Ver cobertura", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
         }
     }
 }

@@ -27,6 +27,7 @@ sealed class Screen(
     object Planning : Screen("planning", "Listas", Icons.Default.Checklist)
     object Reports : Screen("reports", "Relatórios", Icons.Default.BarChart, ScanActionPlacement.Floating)
     object Settings : Screen("settings", "Ajustes")
+    object NfceCoverage : Screen("nfce_coverage", "Cobertura da NFC-e")
     object Onboarding : Screen("onboarding", "Boas-vindas")
     object ProductHistory : Screen("product_history/{productName}", "Histórico do Produto")
     object PriceComparison : Screen("price_comparison", "Comparador de Preços")

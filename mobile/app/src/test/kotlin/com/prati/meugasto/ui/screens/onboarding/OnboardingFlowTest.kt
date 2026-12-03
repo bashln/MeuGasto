@@ -31,12 +31,21 @@ class OnboardingFlowTest {
         val steps = defaultOnboardingSteps()
 
         assertEquals(
-            listOf("Registro Automático", "Privacidade por Design", "Consciência Financeira"),
+            listOf("Registro Automático", "Privacidade por Design", "Cobertura por estado"),
             steps.map { it.title }
         )
         val privacyText = steps[1].description
         assertFalse(privacyText.contains("Nem nós sabemos", ignoreCase = true))
         assertTrue(privacyText.contains("modo local", ignoreCase = true))
         assertTrue(privacyText.contains("TLS", ignoreCase = false))
+    }
+
+    @Test
+    fun `onboarding nao promete cobertura nacional nem leitura instantanea`() {
+        val steps = defaultOnboardingSteps().map { it.description }.joinToString(" ")
+
+        assertFalse(steps.contains("todos os estados", ignoreCase = true))
+        assertFalse(steps.contains("instantaneamente", ignoreCase = true))
+        assertTrue(steps.contains("em teste", ignoreCase = true))
     }
 }
