@@ -121,3 +121,8 @@ Exemplo: `v0.4.1.0`
 - [ ] São Paulo
 - [ ] Sergipe
 - [ ] Tocantins
+
+## Gate
+
+`bin/trust-check` — contrato em `.agents/trust/contract.md`. Antes de declarar
+pronto, cole a saída.

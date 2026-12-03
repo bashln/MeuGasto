@@ -74,3 +74,5 @@ supabase/.temp/
 trash/
 docs/worklog/
 sentry.properties
+
+.agents/trust/*.bak
