@@ -62,6 +62,11 @@ sealed class NfceScrapeException(
 interface NfceScraper {
     suspend fun scrapeUrl(url: String): Result<NfceScrapedData>
     fun parseHtml(html: String, url: String): Result<NfceScrapedData>
+    fun parseHtmlForAccessKey(
+        html: String,
+        url: String,
+        accessKey: String
+    ): Result<NfceScrapedData> = parseHtml(html, url)
 }
 
 /**
@@ -131,11 +136,27 @@ class NfceScraperEngine(
     }
 
     override fun parseHtml(html: String, url: String): Result<NfceScrapedData> {
+        return parseHtmlInternal(html, url, knownAccessKey = null)
+    }
+
+    override fun parseHtmlForAccessKey(
+        html: String,
+        url: String,
+        accessKey: String
+    ): Result<NfceScrapedData> {
+        return parseHtmlInternal(html, url, knownAccessKey = accessKey)
+    }
+
+    private fun parseHtmlInternal(
+        html: String,
+        url: String,
+        knownAccessKey: String?
+    ): Result<NfceScrapedData> {
         return try {
             val target = try {
                 resolve(url)
             } catch (e: NfceScrapeException.InvalidUrl) {
-                resolveFromCapturedHtml(html) ?: throw e
+                resolveFromCapturedHtml(html, knownAccessKey) ?: throw e
             }
             Result.success(parseWith(target.spec, html, target.qr))
         } catch (e: Exception) {
@@ -181,13 +202,15 @@ class NfceScraperEngine(
         return Target(qr, spec, NfcePortalCatalog.promoteToHttps(rawUrl, spec))
     }
 
-    /** O WebView pode terminar em URL sem o parâmetro `p`; a chave ainda está na página. */
-    private fun resolveFromCapturedHtml(html: String): Target? {
+    /** O WebView pode terminar em URL sem o parâmetro `p`; a chave ainda está na página ou foi informada pelo usuário. */
+    private fun resolveFromCapturedHtml(html: String, knownAccessKey: String? = null): Target? {
         val compact = html.replace(Regex("""[\s.]"""), "")
-        val accessKey = ACCESS_KEY_PATTERN.find(compact)?.value ?: return null
-        val uf = NfceUf.fromAccessKey(accessKey) ?: return null
+        val resolvedKey = ACCESS_KEY_PATTERN.find(compact)?.value
+            ?: knownAccessKey?.let(NfceAccessKey::sanitize)?.takeIf { it.length == NfceAccessKey.LENGTH }
+            ?: return null
+        val uf = NfceUf.fromAccessKey(resolvedKey) ?: return null
         val spec = NfcePortalCatalog.byUf(uf) ?: return null
-        val qr = NfceQrCode(accessKey = accessKey, uf = uf, rawUrl = "", version = null)
+        val qr = NfceQrCode(resolvedKey, uf = uf, rawUrl = "", version = null)
         return Target(qr, spec, "")
     }
 

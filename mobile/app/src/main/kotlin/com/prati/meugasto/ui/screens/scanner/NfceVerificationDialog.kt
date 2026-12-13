@@ -43,8 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -61,7 +63,6 @@ import kotlinx.coroutines.withContext
 private const val INITIAL_LOAD_TIMEOUT_MS = 25_000L
 private const val DOM_POLL_INTERVAL_MS = 1_500L
 private const val MAX_CAPTURED_JS_LENGTH = 2 * 1024 * 1024
-private const val OUTER_HTML_JS = "document.documentElement.outerHTML"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -74,20 +75,28 @@ fun NfceVerificationDialog(
     val currentOnHtmlCaptured by rememberUpdatedState(onHtmlCaptured)
     val currentOnFailed by rememberUpdatedState(onFailed)
     val coroutineScope = rememberCoroutineScope()
+    val clipboardManager = LocalClipboardManager.current
 
     val isInitialUrlAllowed = remember(state.url, state.allowedHosts) {
         NfceWebViewPolicy.isAllowedTopLevelNavigation(state.url, state.allowedHosts)
     }
+    val prefillScript = remember(state.prefillAccessKey, state.prefillSelectors) {
+        state.prefillAccessKey?.let { key ->
+            NfceWebViewPolicy.buildPrefillAccessKeyScript(key, state.prefillSelectors)
+        }
+    }
 
-    var loadProgress by remember(state.url) { mutableIntStateOf(0) }
-    var hasFinishedInitialLoad by remember(state.url) { mutableStateOf(false) }
-    var isDisposed by remember(state.url) { mutableStateOf(false) }
-    val webViewRef = remember(state.url) { mutableStateOf<WebView?>(null) }
+    val sessionKey = state.url to state.prefillAccessKey
+    var loadProgress by remember(sessionKey) { mutableIntStateOf(0) }
+    var hasFinishedInitialLoad by remember(sessionKey) { mutableStateOf(false) }
+    var isDisposed by remember(sessionKey) { mutableStateOf(false) }
+    var copiedKeyFeedback by remember(sessionKey) { mutableStateOf(false) }
+    val webViewRef = remember(sessionKey) { mutableStateOf<WebView?>(null) }
 
     fun captureHtmlIfAllowed(webView: WebView, url: String) {
         if (isDisposed) return
         if (!NfceWebViewPolicy.isAllowedTopLevelNavigation(url, state.allowedHosts)) return
-        webView.evaluateJavascript(OUTER_HTML_JS) { raw ->
+        webView.evaluateJavascript(NfceWebViewPolicy.CAPTURE_HTML_JS) { raw ->
             if (isDisposed || raw == null || raw.length > MAX_CAPTURED_JS_LENGTH) {
                 return@evaluateJavascript
             }
@@ -102,7 +111,7 @@ fun NfceVerificationDialog(
         }
     }
 
-    LaunchedEffect(state.url, isInitialUrlAllowed) {
+    LaunchedEffect(sessionKey, isInitialUrlAllowed) {
         if (!isInitialUrlAllowed) {
             currentOnFailed(ScanFailure.InvalidQrCode)
             return@LaunchedEffect
@@ -113,7 +122,7 @@ fun NfceVerificationDialog(
         }
     }
 
-    LaunchedEffect(state.url, hasFinishedInitialLoad) {
+    LaunchedEffect(sessionKey, hasFinishedInitialLoad) {
         if (!hasFinishedInitialLoad) return@LaunchedEffect
         while (!isDisposed) {
             delay(DOM_POLL_INTERVAL_MS)
@@ -123,7 +132,7 @@ fun NfceVerificationDialog(
         }
     }
 
-    DisposableEffect(state.url) {
+    DisposableEffect(sessionKey) {
         onDispose {
             isDisposed = true
             webViewRef.value?.let { webView ->
@@ -166,13 +175,21 @@ fun NfceVerificationDialog(
                     .padding(AppSpacing.XL)
             ) {
                 Text(
-                    text = "Verificação da SEFAZ (${state.stateUf})",
+                    text = if (state.prefillAccessKey != null) {
+                        "Consulta na SEFAZ (${state.stateUf})"
+                    } else {
+                        "Verificação da SEFAZ (${state.stateUf})"
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(AppSpacing.XS))
                 Text(
-                    text = "Conclua a verificação abaixo para liberar a leitura da nota.",
+                    text = if (state.prefillAccessKey != null) {
+                        "A chave foi preenchida abaixo. Resolva a verificação e toque em Consultar."
+                    } else {
+                        "Conclua a verificação abaixo para liberar a leitura da nota."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -189,7 +206,7 @@ fun NfceVerificationDialog(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        key(state.url) {
+                        key(sessionKey) {
                             AndroidView(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -236,6 +253,9 @@ fun NfceVerificationDialog(
                                                     return
                                                 }
                                                 hasFinishedInitialLoad = true
+                                                prefillScript?.let { script ->
+                                                    view.evaluateJavascript(script, null)
+                                                }
                                                 captureHtmlIfAllowed(view, url)
                                             }
 
@@ -304,8 +324,23 @@ fun NfceVerificationDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = if (state.prefillAccessKey != null) {
+                        Arrangement.SpaceBetween
+                    } else {
+                        Arrangement.End
+                    },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (state.prefillAccessKey != null) {
+                        TextButton(
+                            onClick = {
+                                clipboardManager.setText(AnnotatedString(state.prefillAccessKey))
+                                copiedKeyFeedback = true
+                            }
+                        ) {
+                            Text(if (copiedKeyFeedback) "Chave copiada" else "Copiar chave")
+                        }
+                    }
                     TextButton(onClick = onCancel) {
                         Text("Cancelar")
                     }

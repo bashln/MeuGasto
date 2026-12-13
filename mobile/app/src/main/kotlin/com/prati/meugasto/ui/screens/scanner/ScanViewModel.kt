@@ -6,6 +6,7 @@ import com.prati.meugasto.data.repository.PurchaseRepository
 import com.prati.meugasto.domain.model.Item
 import com.prati.meugasto.domain.model.Purchase
 import com.prati.meugasto.domain.model.Supermarket
+import com.prati.meugasto.domain.nfce.NfceAccessKey
 import com.prati.meugasto.domain.nfce.NfceScrapeException
 import com.prati.meugasto.domain.nfce.NfceScrapedData
 import com.prati.meugasto.domain.nfce.NfceScraper
@@ -69,8 +70,43 @@ class ScanViewModel(
         }
     }
 
+    fun onAccessKeySubmitted(rawKey: String) {
+        if (_state.value.step !is ScanState.Scanning && _state.value.step !is ScanState.Error) return
+        when (val target = NfceAccessKey.resolveConsultation(rawKey)) {
+            is NfceAccessKey.ConsultationTarget.Ready -> {
+                clearVerificationState()
+                _state.value = ScanUiState(
+                    step = ScanState.HumanVerification(
+                        url = target.lookupUrl,
+                        stateUf = target.uf,
+                        allowedHosts = target.allowedHosts,
+                        prefillAccessKey = target.accessKey,
+                        prefillSelectors = target.inputSelectors
+                    )
+                )
+            }
+
+            is NfceAccessKey.ConsultationTarget.InvalidKey -> {
+                _state.value = ScanUiState(
+                    step = ScanState.Error(ScanFailure.InvalidAccessKey(target.reason))
+                )
+            }
+
+            is NfceAccessKey.ConsultationTarget.UnsupportedState -> {
+                _state.value = ScanUiState(
+                    step = ScanState.Error(
+                        ScanFailure.UnsupportedState(
+                            detectedUf = target.detectedUf,
+                            supportedUfs = target.supportedUfs
+                        )
+                    )
+                )
+            }
+        }
+    }
+
     fun onVerificationHtmlCaptured(html: String, currentUrl: String) {
-        if (_state.value.step !is ScanState.HumanVerification) return
+        val verification = _state.value.step as? ScanState.HumanVerification ?: return
         if (html.length > NfceScraperEngine.MAX_HTML_BYTES) return
         if (verificationParseJob?.isActive == true) return
         val htmlKey = html.length to html.hashCode()
@@ -79,7 +115,12 @@ class ScanViewModel(
 
         verificationParseJob = viewModelScope.launch {
             val result = withContext(parseDispatcher) {
-                scraper.parseHtml(html, currentUrl)
+                val prefillKey = verification.prefillAccessKey
+                if (prefillKey != null) {
+                    scraper.parseHtmlForAccessKey(html, currentUrl, prefillKey)
+                } else {
+                    scraper.parseHtml(html, currentUrl)
+                }
             }
             if (_state.value.step is ScanState.HumanVerification) {
                 result.onSuccess { data ->

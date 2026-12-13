@@ -6,6 +6,7 @@ import com.prati.meugasto.data.repository.PurchaseRepository
 import com.prati.meugasto.data.repository.SavePurchaseResult
 import com.prati.meugasto.domain.model.DashboardStats
 import com.prati.meugasto.domain.model.Purchase
+import com.prati.meugasto.domain.nfce.NfceAccessKey
 import com.prati.meugasto.domain.nfce.NfceScrapeException
 import com.prati.meugasto.domain.nfce.NfceScrapedData
 import com.prati.meugasto.domain.nfce.NfceScrapedItem
@@ -291,6 +292,67 @@ class ScanViewModelTest {
         assertTrue(viewModel.state.value.step is ScanState.Confirmation)
     }
 
+    @Test
+    fun `onAccessKeySubmitted opens HumanVerification with prefill and parses captured HTML`() = runTest(dispatcher) {
+        val base43 = "4326121234567800019965204000196603112345678"
+        val validRsKey = base43 + NfceAccessKey.computeCheckDigit(base43)
+        var receivedAccessKey: String? = null
+        val scraper = object : NfceScraper {
+            override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> =
+                Result.failure(AssertionError("Não deve chamar scrapeUrl na consulta por chave"))
+
+            override fun parseHtml(html: String, url: String): Result<NfceScrapedData> =
+                Result.failure(NfceScrapeException.ParseFailure("Sem chave"))
+
+            override fun parseHtmlForAccessKey(
+                html: String,
+                url: String,
+                accessKey: String
+            ): Result<NfceScrapedData> {
+                receivedAccessKey = accessKey
+                return Result.success(sampleData(accessKey))
+            }
+        }
+        val viewModel = ScanViewModel(FakePurchaseRepository(), scraper, parseDispatcher = dispatcher)
+
+        viewModel.onAccessKeySubmitted(NfceAccessKey.format(validRsKey))
+
+        val step = viewModel.state.value.step
+        assertTrue(step is ScanState.HumanVerification)
+        val verification = step as ScanState.HumanVerification
+        assertEquals("RS", verification.stateUf)
+        assertEquals(validRsKey, verification.prefillAccessKey)
+        assertTrue(verification.prefillSelectors.isNotEmpty())
+
+        viewModel.onVerificationHtmlCaptured("<div class=\"txtTopo\">Mercado RS</div>", verification.url)
+        advanceUntilIdle()
+
+        assertEquals(validRsKey, receivedAccessKey)
+        assertTrue(viewModel.state.value.step is ScanState.Confirmation)
+    }
+
+    @Test
+    fun `onAccessKeySubmitted reports invalid key and unsupported state`() = runTest(dispatcher) {
+        val viewModel = ScanViewModel(FakePurchaseRepository(), successfulScraper(), parseDispatcher = dispatcher)
+
+        val base43 = "4326121234567800019965204000196603112345678"
+        val badDv = (NfceAccessKey.computeCheckDigit(base43) + 1) % 10
+        viewModel.onAccessKeySubmitted("$base43$badDv")
+        assertEquals(
+            ScanState.Error(ScanFailure.InvalidAccessKey(NfceAccessKey.InvalidReason.INVALID_CHECK_DIGIT)),
+            viewModel.state.value.step
+        )
+
+        val acBase43 = "1226121234567800019965204000196603112345678"
+        val acKey = acBase43 + NfceAccessKey.computeCheckDigit(acBase43)
+        viewModel.onAccessKeySubmitted(acKey)
+        val errorStep = viewModel.state.value.step
+        assertTrue(errorStep is ScanState.Error)
+        val failure = (errorStep as ScanState.Error).failure
+        assertTrue(failure is ScanFailure.UnsupportedState)
+        assertEquals("AC", (failure as ScanFailure.UnsupportedState).detectedUf)
+    }
+
     private fun verificationRequiredScraper(): NfceScraper = object : NfceScraper {
         override suspend fun scrapeUrl(url: String): Result<NfceScrapedData> = Result.failure(
             NfceScrapeException.VerificationRequired(
@@ -309,8 +371,10 @@ class ScanViewModelTest {
         override fun parseHtml(html: String, url: String): Result<NfceScrapedData> = Result.success(sampleData())
     }
 
-    private fun sampleData(): NfceScrapedData = NfceScrapedData(
-        accessKey = "33260993015006000113651040003070441999999999",
+    private fun sampleData(
+        key: String = "33260993015006000113651040003070441999999999"
+    ): NfceScrapedData = NfceScrapedData(
+        key,
         supermarket = NfceSupermarketInfo(name = "Mercado RJ", state = "RJ"),
         items = listOf(
             NfceScrapedItem(name = "Produto", quantity = 1.0, unit = "UN", price = 10.0)

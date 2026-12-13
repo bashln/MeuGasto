@@ -266,4 +266,32 @@ class NfceScraperEngineTest {
 
         assertEquals("RJ", data.supermarket.state)
     }
+
+    @Test
+    fun `parseHtmlForAccessKey usa a chave informada quando o HTML nao repete os 44 digitos`() {
+        val base43 = "4326121234567800019965204000196603112345678"
+        val rsKey = base43 + NfceAccessKey.computeCheckDigit(base43)
+        val html = """
+            <div class="txtTopo">Mercado RS</div>
+            <div>Emissão: 13/12/2026 10:30:27</div>
+            <table>
+              <tr id="Item + 1">
+                <td><span class="txtTit">ARROZ 5KG</span></td>
+                <td><span class="Rqtd"><strong>Qtde.:</strong>1</span></td>
+                <td><span class="RUN"><strong>UN: </strong>UN</span></td>
+                <td><span class="valor">24,90</span></td>
+              </tr>
+            </table>
+            <div>Valor a pagar R$: 24,90</div>
+        """.trimIndent()
+
+        val data = NfceScraperEngine()
+            .parseHtmlForAccessKey(html, "https://dfe-portal.svrs.rs.gov.br/NFCe/Consulta", rsKey)
+            .getOrThrow()
+
+        assertEquals("RS", data.supermarket.state)
+        assertEquals(rsKey, data.accessKey)
+        assertEquals("Mercado RS", data.supermarket.name)
+        assertEquals(24.90, data.totalPrice, 0.001)
+    }
 }
