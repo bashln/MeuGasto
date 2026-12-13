@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Release tags follow the project format `vMAJOR.MINOR.PATCH.BUILD`; GitHub Releases are the authoritative record of published APKs.
 
+## [0.7.0.0] - 2026-12-13
+
+### Added
+
+- **Importação de NFC-e pela Chave de Acesso (44 dígitos)**: alternativa ao QR Code para cupons com falha de impressão térmica ou QR danificado.
+- **Leitura OCR offline pela câmera**: reconhecimento local (ML Kit Text Recognition) dos 44 dígitos com validação de UF, mês, modelo `65` e dígito verificador Módulo 11. A leitura confirma em 2 frames e processa fora da thread principal.
+- **Entrada manual e consulta oficial via WebView**: diálogo de digitação ou colagem com máscara 4 em 4, validação inline de cobertura por UF e abertura do portal oficial da SEFAZ. O app pré-preenche a chave no portal, marca a cópia como sensível na área de transferência e captura o HTML de iframes de mesma origem.
+
 ## [0.6.0.0] - 2026-12-03
 
 ### Added
