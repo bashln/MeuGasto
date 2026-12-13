@@ -22,7 +22,9 @@ data class NfcePortalSpec(
     val redirectHosts: List<String> = emptyList(),
     val layout: NfceLayout,
     val fetchMode: NfceFetchMode,
-    val validated: Boolean
+    val validated: Boolean,
+    val accessKeyLookupUrl: String? = null,
+    val accessKeyInputSelectors: List<String> = emptyList()
 )
 
 object NfcePortalCatalog {
@@ -34,7 +36,9 @@ object NfcePortalCatalog {
             redirectHosts = listOf("dfe-portal.svrs.rs.gov.br"),
             layout = NfceLayout.SVRS_ITEM,
             fetchMode = NfceFetchMode.HTTP_GET,
-            validated = true
+            validated = true,
+            accessKeyLookupUrl = "https://dfe-portal.svrs.rs.gov.br/Dfe/ConsultaPublicaDfe",
+            accessKeyInputSelectors = listOf("#ChaveAcessoDfe", "input[name='ChaveAcessoDfe']")
         ),
         NfcePortalSpec(
             uf = "RJ",
@@ -42,7 +46,9 @@ object NfcePortalCatalog {
             hosts = listOf("consultadfe.fazenda.rj.gov.br", "nfce.fazenda.rj.gov.br"),
             layout = NfceLayout.TAB_RESULT,
             fetchMode = NfceFetchMode.HTTP_GET,
-            validated = true
+            validated = true,
+            accessKeyLookupUrl = "https://consultadfe.fazenda.rj.gov.br/consultaDFe/paginas/consultaChaveAcesso.faces",
+            accessKeyInputSelectors = listOf("input[id*='chave' i]", "input[name*='chave' i]")
         ),
         NfcePortalSpec(
             uf = "ES",
@@ -50,7 +56,9 @@ object NfcePortalCatalog {
             hosts = listOf("app.sefaz.es.gov.br"),
             layout = NfceLayout.TAB_RESULT,
             fetchMode = NfceFetchMode.WEBVIEW,
-            validated = true
+            validated = true,
+            accessKeyLookupUrl = "https://app.sefaz.es.gov.br/ConsultaNFCe/",
+            accessKeyInputSelectors = listOf("input[id*='chave' i]", "input[name*='chave' i]")
         ),
         NfcePortalSpec(
             uf = "PE",
@@ -58,7 +66,9 @@ object NfcePortalCatalog {
             hosts = listOf("nfce.sefaz.pe.gov.br"),
             layout = NfceLayout.TAB_RESULT,
             fetchMode = NfceFetchMode.HTTP_GET,
-            validated = false
+            validated = false,
+            accessKeyLookupUrl = "https://nfce.sefaz.pe.gov.br/nfce/consulta",
+            accessKeyInputSelectors = listOf("#chave", "input[name='chave']")
         ),
         NfcePortalSpec(
             uf = "SC",
@@ -67,7 +77,9 @@ object NfcePortalCatalog {
             redirectHosts = listOf("sat.sef.sc.gov.br"),
             layout = NfceLayout.TAB_RESULT,
             fetchMode = NfceFetchMode.WEBVIEW,
-            validated = false
+            validated = false,
+            accessKeyLookupUrl = "https://sat.sef.sc.gov.br/tax.NET/Sat.Dfe.NFCe.Web/Consultas/ConsultaPublicaNFCe.aspx",
+            accessKeyInputSelectors = listOf("input[id*='chave' i]", "input[name*='chave' i]")
         ),
         NfcePortalSpec(
             uf = "SP",
@@ -75,7 +87,9 @@ object NfcePortalCatalog {
             hosts = listOf("www.nfce.fazenda.sp.gov.br"),
             layout = NfceLayout.TAB_RESULT,
             fetchMode = NfceFetchMode.WEBVIEW,
-            validated = false
+            validated = false,
+            accessKeyLookupUrl = "https://www.nfce.fazenda.sp.gov.br/NFCeConsultaPublica/Paginas/ConsultaPublica.aspx",
+            accessKeyInputSelectors = listOf("input[id*='chave' i]", "input[name*='chave' i]")
         )
     )
 
@@ -85,6 +99,9 @@ object NfcePortalCatalog {
     fun supports(uf: String): Boolean = byUf(uf) != null
 
     fun supportedUfs(): List<String> = specs.map { it.uf }
+
+    fun accessKeySupportedUfs(): List<String> =
+        specs.filter { !it.accessKeyLookupUrl.isNullOrBlank() }.map { it.uf }
 
     /** Hosts aceitos para a UF, incluindo destinos de redirect. */
     fun allowedHosts(spec: NfcePortalSpec): List<String> = spec.hosts + spec.redirectHosts

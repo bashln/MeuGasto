@@ -119,4 +119,45 @@ class NfceWebViewPolicyTest {
             NfceWebViewPolicy.decodeJsEvaluatedHtml("\"<html>Verifica\\u00E7\\u00E3o</html>\"")
         )
     }
+
+    @Test
+    fun `buildPrefillAccessKeyScript rejects non-44-digit inputs and unsafe selectors`() {
+        val validKey = "43261212345678000199652040001966031123456780"
+        assertNull(NfceWebViewPolicy.buildPrefillAccessKeyScript("1234", listOf("#chave")))
+        assertNull(NfceWebViewPolicy.buildPrefillAccessKeyScript("';alert(1);//", listOf("#chave")))
+
+        val script = NfceWebViewPolicy.buildPrefillAccessKeyScript(
+            validKey,
+            listOf("#ChaveAcessoDfe", "bad;alert(1)", "input[name='ChaveAcessoDfe']")
+        )
+        assertTrue(script != null)
+        assertTrue(script!!.contains(validKey))
+        assertTrue(script.contains("#ChaveAcessoDfe"))
+        assertTrue(script.contains("input[maxlength='44']"))
+        assertFalse(script.contains("alert(1)"))
+    }
+
+    @Test
+    fun `decodeJsEvaluatedHtmlDocuments returns main document and iframes separately without concatenation`() {
+        val raw = "\"[\\\"<html>main</html>\\\",\\\"<html>iframe</html>\\\",\\\"<html>main</html>\\\"]\""
+        val docs = NfceWebViewPolicy.decodeJsEvaluatedHtmlDocuments(raw)
+
+        assertEquals(listOf("<html>main</html>", "<html>iframe</html>"), docs)
+    }
+
+    @Test
+    fun `every catalog accessKeyLookupUrl is allowed by its own portal allowlist`() {
+        NfcePortalCatalog.specs.forEach { spec ->
+            val lookupUrl = spec.accessKeyLookupUrl
+            if (lookupUrl != null) {
+                assertTrue(
+                    "accessKeyLookupUrl de ${spec.uf} fora da allowlist: $lookupUrl",
+                    NfceWebViewPolicy.isAllowedTopLevelNavigation(
+                        lookupUrl,
+                        NfcePortalCatalog.allowedHosts(spec)
+                    )
+                )
+            }
+        }
+    }
 }
