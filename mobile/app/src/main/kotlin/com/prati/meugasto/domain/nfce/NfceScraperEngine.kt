@@ -202,11 +202,16 @@ class NfceScraperEngine(
         return Target(qr, spec, NfcePortalCatalog.promoteToHttps(rawUrl, spec))
     }
 
-    /** O WebView pode terminar em URL sem o parâmetro `p`; a chave ainda está na página ou foi informada pelo usuário. */
+    /**
+     * O WebView pode terminar em URL sem o parâmetro `p`. Quando o usuário já
+     * forneceu uma chave validada (`knownAccessKey`), ela tem precedência para
+     * evitar que outro número de 44 dígitos no HTML sobrescreva a compra.
+     */
     private fun resolveFromCapturedHtml(html: String, knownAccessKey: String? = null): Target? {
         val compact = html.replace(Regex("""[\s.]"""), "")
-        val resolvedKey = ACCESS_KEY_PATTERN.find(compact)?.value
-            ?: knownAccessKey?.let(NfceAccessKey::sanitize)?.takeIf { it.length == NfceAccessKey.LENGTH }
+        val resolvedKey = knownAccessKey?.let(NfceAccessKey::sanitize)?.takeIf { it.length == NfceAccessKey.LENGTH }
+            ?: NfceAccessKey.extractFromText(html)
+            ?: ACCESS_KEY_PATTERN.find(compact)?.value
             ?: return null
         val uf = NfceUf.fromAccessKey(resolvedKey) ?: return null
         val spec = NfcePortalCatalog.byUf(uf) ?: return null

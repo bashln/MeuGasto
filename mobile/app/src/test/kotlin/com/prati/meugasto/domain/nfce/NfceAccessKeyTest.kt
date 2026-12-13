@@ -24,6 +24,26 @@ class NfceAccessKeyTest {
     }
 
     @Test
+    fun `validates independent hardcoded Modulo 11 NFC-e check digit vector`() {
+        // Vetores independentes verificados fora da funcao sob teste:
+        // 1) soma 517, mod 11 igual a 0, DV 0 (caso especial resto 0/1)
+        val vectorZeroDv = "43261212345678000199650010000000011000000010"
+        assertEquals(0, NfceAccessKey.computeCheckDigit(vectorZeroDv.take(43)))
+        assertEquals(
+            NfceAccessKey.ValidationResult.Valid(vectorZeroDv, "RS"),
+            NfceAccessKey.validate(vectorZeroDv)
+        )
+
+        // 2) soma 519, mod 11 igual a 2, DV 9 (caso geral 11 menos resto)
+        val vectorNonZeroDv = "43261212345678000199650010000000011000000029"
+        assertEquals(9, NfceAccessKey.computeCheckDigit(vectorNonZeroDv.take(43)))
+        assertEquals(
+            NfceAccessKey.ValidationResult.Valid(vectorNonZeroDv, "RS"),
+            NfceAccessKey.validate(vectorNonZeroDv)
+        )
+    }
+
+    @Test
     fun `validates well-formed NFC-e keys across supported states`() {
         val rsKey = buildValidKey(cuf = "43")
         val rjKey = buildValidKey(cuf = "33")

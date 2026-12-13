@@ -1,5 +1,6 @@
 package com.prati.meugasto.domain.nfce
 
+import kotlinx.serialization.json.Json
 import java.net.URI
 
 object NfceWebViewPolicy {
@@ -7,16 +8,18 @@ object NfceWebViewPolicy {
     private val safeCssSelector = Regex("""^[#.\w\[\]='"\-*\s]+$""")
 
     /**
-     * Captura o HTML da página e de eventuais iframes de mesma origem (alguns
-     * portais SVRS/SEFAZ renderizam o DANFE em um iframe interno). Iframes
-     * cross-origin (como CAPTCHA) são ignorados sem erro.
+     * Captura o HTML do documento principal e, separadamente, de eventuais
+     * iframes de mesma origem (alguns portais SVRS/SEFAZ renderizam o DANFE em
+     * iframe). Retornar uma lista evita concatenar e duplicar itens se a tabela
+     * existir nos dois documentos. Iframes cross-origin (CAPTCHA) são ignorados.
      */
-    const val CAPTURE_HTML_JS =
-        "(function(){var html=document.documentElement?document.documentElement.outerHTML:'';" +
+    const val CAPTURE_HTML_DOCS_JS =
+        "(function(){var docs=[];" +
+            "if(document.documentElement){docs.push(document.documentElement.outerHTML);}" +
             "var frames=document.querySelectorAll('iframe');" +
             "for(var i=0;i<frames.length;i++){try{var doc=frames[i].contentDocument;" +
-            "if(doc&&doc.documentElement){html+='\\n'+doc.documentElement.outerHTML;}}catch(e){}}" +
-            "return html;})()"
+            "if(doc&&doc.documentElement){docs.push(doc.documentElement.outerHTML);}}catch(e){}}" +
+            "return JSON.stringify(docs);})()"
 
     /**
      * Gera um script seguro para pré-preencher o campo da chave de acesso no
@@ -55,6 +58,14 @@ object NfceWebViewPolicy {
         if (uri.userInfo != null) return false
         val host = uri.host?.takeIf { it.isNotBlank() } ?: return false
         return allowedHosts.any { allowed -> allowed.equals(host, ignoreCase = true) }
+    }
+
+    fun decodeJsEvaluatedHtmlDocuments(rawResult: String?): List<String> {
+        val jsonPayload = decodeJsEvaluatedHtml(rawResult) ?: return emptyList()
+        val parsed = runCatching {
+            Json.decodeFromString<List<String>>(jsonPayload)
+        }.getOrNull() ?: return listOf(jsonPayload)
+        return parsed.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
     }
 
     fun decodeJsEvaluatedHtml(rawResult: String?): String? {

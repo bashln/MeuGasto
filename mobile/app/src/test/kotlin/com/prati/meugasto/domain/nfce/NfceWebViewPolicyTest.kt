@@ -138,6 +138,14 @@ class NfceWebViewPolicyTest {
     }
 
     @Test
+    fun `decodeJsEvaluatedHtmlDocuments returns main document and iframes separately without concatenation`() {
+        val raw = "\"[\\\"<html>main</html>\\\",\\\"<html>iframe</html>\\\",\\\"<html>main</html>\\\"]\""
+        val docs = NfceWebViewPolicy.decodeJsEvaluatedHtmlDocuments(raw)
+
+        assertEquals(listOf("<html>main</html>", "<html>iframe</html>"), docs)
+    }
+
+    @Test
     fun `every catalog accessKeyLookupUrl is allowed by its own portal allowlist`() {
         NfcePortalCatalog.specs.forEach { spec ->
             val lookupUrl = spec.accessKeyLookupUrl

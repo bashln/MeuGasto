@@ -20,7 +20,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -57,6 +60,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.prati.meugasto.data.repository.PurchaseRepository
 import com.prati.meugasto.domain.nfce.AccessKeyFrameStabilizer
 import com.prati.meugasto.domain.nfce.NfceAccessKey
+import com.prati.meugasto.domain.nfce.NfcePortalCatalog
 import com.prati.meugasto.domain.nfce.NfceScrapedData
 import com.prati.meugasto.domain.nfce.NfceUf
 import com.prati.meugasto.ui.components.AppTopBar
@@ -64,6 +68,8 @@ import com.prati.meugasto.ui.components.MoneyText
 import com.prati.meugasto.ui.theme.AppShapes
 import com.prati.meugasto.ui.theme.AppSpacing
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.min
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,8 +102,8 @@ fun ScanQrCodeScreen(
     val barcodeScanner = remember { BarcodeScanning.getClient() }
     val textRecognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
-    var scanMode by remember { mutableStateOf(ScanMode.QR_CODE) }
-    var showManualKeyDialog by remember { mutableStateOf(false) }
+    var scanMode by rememberSaveable { mutableStateOf(ScanMode.QR_CODE) }
+    var showManualKeyDialog by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -210,7 +216,8 @@ fun ScanQrCodeScreen(
                         onBack = onNavigateBack,
                         onUseAccessKey = if (state.failure is ScanFailure.InvalidQrCode ||
                             state.failure is ScanFailure.ReceiptParseFailed ||
-                            state.failure is ScanFailure.InvalidAccessKey
+                            state.failure is ScanFailure.InvalidAccessKey ||
+                            state.failure is ScanFailure.CameraUnavailable
                         ) {
                             { showManualKeyDialog = true }
                         } else {
@@ -343,20 +350,25 @@ fun CameraPreview(
 ) {
     val context = LocalContext.current
     val cameraProviderRef = remember { mutableStateOf<ProcessCameraProvider?>(null) }
-    val released = remember { mutableStateOf(false) }
-    val currentScanMode by rememberUpdatedState(scanMode)
-    val currentIsPaused by rememberUpdatedState(isPaused)
+    val released = remember { AtomicBoolean(false) }
+    val scanModeRef = remember { AtomicReference(scanMode) }
+    val pausedRef = remember { AtomicBoolean(isPaused) }
     val currentOnQrDetected by rememberUpdatedState(onQrDetected)
     val currentOnAccessKeyDetected by rememberUpdatedState(onAccessKeyDetected)
     val keyStabilizer = remember { AccessKeyFrameStabilizer(requiredConfirmations = 2) }
 
-    LaunchedEffect(scanMode) {
+    SideEffect {
+        scanModeRef.set(scanMode)
+        pausedRef.set(isPaused)
+    }
+
+    LaunchedEffect(scanMode, isPaused) {
         keyStabilizer.reset()
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            released.value = true
+            released.set(true)
             cameraProviderRef.value?.unbindAll()
             cameraProviderRef.value = null
         }
@@ -364,15 +376,17 @@ fun CameraPreview(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (hasCameraPermission) {
-            var isProcessing by remember { mutableStateOf(false) }
+            val isProcessing = remember { AtomicBoolean(false) }
+            val isFrameInFlight = remember { AtomicBoolean(false) }
 
             AndroidView(
                 factory = { ctx ->
                     val previewView = PreviewView(ctx)
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+                    val mainExecutor = ContextCompat.getMainExecutor(ctx)
 
                     cameraProviderFuture.addListener({
-                        if (released.value) return@addListener
+                        if (released.get()) return@addListener
                         val cameraProvider = cameraProviderFuture.get()
                         cameraProviderRef.value = cameraProvider
                         val preview = Preview.Builder().build().also {
@@ -386,43 +400,50 @@ fun CameraPreview(
                         imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
                             @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
                             val mediaImage = imageProxy.image
-                            if (mediaImage != null && !isProcessing && !currentIsPaused) {
-                                val inputImage = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-                                when (currentScanMode) {
-                                    ScanMode.QR_CODE -> {
-                                        barcodeScanner.process(inputImage)
-                                            .addOnSuccessListener { barcodes ->
-                                                for (barcode in barcodes) {
-                                                    val rawValue = barcode.rawValue
-                                                    if (!rawValue.isNullOrBlank() && (rawValue.startsWith("http://") || rawValue.startsWith("https://"))) {
-                                                        isProcessing = true
-                                                        currentOnQrDetected(rawValue)
-                                                        break
-                                                    }
-                                                }
-                                            }
-                                            .addOnCompleteListener {
-                                                imageProxy.close()
-                                            }
-                                    }
-
-                                    ScanMode.ACCESS_KEY -> {
-                                        textRecognizer.process(inputImage)
-                                            .addOnSuccessListener { visionText ->
-                                                val extracted = NfceAccessKey.extractFromText(visionText.text)
-                                                val confirmed = keyStabilizer.observe(extracted)
-                                                if (confirmed != null && !isProcessing) {
-                                                    isProcessing = true
-                                                    currentOnAccessKeyDetected(confirmed)
-                                                }
-                                            }
-                                            .addOnCompleteListener {
-                                                imageProxy.close()
-                                            }
-                                    }
-                                }
-                            } else {
+                            if (mediaImage == null || isProcessing.get() || pausedRef.get() || !isFrameInFlight.compareAndSet(false, true)) {
                                 imageProxy.close()
+                                return@setAnalyzer
+                            }
+
+                            val activeMode = scanModeRef.get()
+                            val inputImage = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+                            when (activeMode) {
+                                ScanMode.QR_CODE -> {
+                                    barcodeScanner.process(inputImage)
+                                        .addOnSuccessListener(cameraExecutor) { barcodes ->
+                                            if (pausedRef.get() || scanModeRef.get() != ScanMode.QR_CODE) return@addOnSuccessListener
+                                            for (barcode in barcodes) {
+                                                val rawValue = barcode.rawValue
+                                                if (!rawValue.isNullOrBlank() &&
+                                                    (rawValue.startsWith("http://") || rawValue.startsWith("https://")) &&
+                                                    isProcessing.compareAndSet(false, true)
+                                                ) {
+                                                    mainExecutor.execute { currentOnQrDetected(rawValue) }
+                                                    break
+                                                }
+                                            }
+                                        }
+                                        .addOnCompleteListener(cameraExecutor) {
+                                            isFrameInFlight.set(false)
+                                            imageProxy.close()
+                                        }
+                                }
+
+                                ScanMode.ACCESS_KEY -> {
+                                    textRecognizer.process(inputImage)
+                                        .addOnSuccessListener(cameraExecutor) { visionText ->
+                                            if (pausedRef.get() || scanModeRef.get() != ScanMode.ACCESS_KEY) return@addOnSuccessListener
+                                            val extracted = NfceAccessKey.extractFromText(visionText.text)
+                                            val confirmed = keyStabilizer.observe(extracted)
+                                            if (confirmed != null && isProcessing.compareAndSet(false, true)) {
+                                                mainExecutor.execute { currentOnAccessKeyDetected(confirmed) }
+                                            }
+                                        }
+                                        .addOnCompleteListener(cameraExecutor) {
+                                            isFrameInFlight.set(false)
+                                            imageProxy.close()
+                                        }
+                                }
                             }
                         }
 
@@ -437,7 +458,7 @@ fun CameraPreview(
                         } catch (_: Exception) {
                             onError()
                         }
-                    }, ContextCompat.getMainExecutor(ctx))
+                    }, mainExecutor)
 
                     previewView
                 },
@@ -662,16 +683,26 @@ fun AccessKeyInputDialog(
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit
 ) {
-    var rawInput by remember { mutableStateOf("") }
-    val digits = remember(rawInput) { NfceAccessKey.sanitize(rawInput).take(NfceAccessKey.LENGTH) }
+    var digits by rememberSaveable { mutableStateOf("") }
     val validation = remember(digits) {
         if (digits.length == NfceAccessKey.LENGTH) NfceAccessKey.validate(digits) else null
     }
+    val portalSpec = remember(validation) {
+        (validation as? NfceAccessKey.ValidationResult.Valid)?.let { NfcePortalCatalog.byUf(it.uf) }
+    }
+    val isUnsupportedUf = validation is NfceAccessKey.ValidationResult.Valid &&
+        portalSpec?.accessKeyLookupUrl.isNullOrBlank()
     val helperText = when {
         digits.length < NfceAccessKey.LENGTH ->
             "${digits.length}/${NfceAccessKey.LENGTH} dígitos (faltam ${NfceAccessKey.LENGTH - digits.length})"
-        validation is NfceAccessKey.ValidationResult.Valid ->
-            "Chave válida • ${NfceUf.name(validation.uf)} (${validation.uf})"
+        validation is NfceAccessKey.ValidationResult.Valid && isUnsupportedUf -> {
+            val supported = NfcePortalCatalog.accessKeySupportedUfs().sorted().joinToString(", ")
+            "Estado ${validation.uf} ainda não suportado. Disponíveis: $supported."
+        }
+        validation is NfceAccessKey.ValidationResult.Valid && portalSpec != null -> {
+            val suffix = if (portalSpec.validated) "" else " • em teste"
+            "Chave válida • ${NfceUf.name(validation.uf)} (${validation.uf})$suffix"
+        }
         validation is NfceAccessKey.ValidationResult.Invalid -> when (validation.reason) {
             NfceAccessKey.InvalidReason.NOT_NFCE_MODEL ->
                 if (NfceAccessKey.isNotNfceNfeModel(digits)) {
@@ -690,14 +721,19 @@ fun AccessKeyInputDialog(
         }
         else -> ""
     }
-    val isError = validation is NfceAccessKey.ValidationResult.Invalid
-    val canSubmit = validation is NfceAccessKey.ValidationResult.Valid
+    val isError = validation is NfceAccessKey.ValidationResult.Invalid || isUnsupportedUf
+    val canSubmit = validation is NfceAccessKey.ValidationResult.Valid && !isUnsupportedUf
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Chave de acesso da NFC-e") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.SM)) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .imePadding(),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.SM)
+            ) {
                 Text(
                     text = "Digite ou cole os 44 números impressos acima do QR Code. A consulta abrirá o portal oficial da SEFAZ.",
                     style = MaterialTheme.typography.bodySmall,
@@ -706,7 +742,7 @@ fun AccessKeyInputDialog(
                 OutlinedTextField(
                     value = digits,
                     onValueChange = { updated ->
-                        rawInput = NfceAccessKey.sanitize(updated).take(NfceAccessKey.LENGTH)
+                        digits = NfceAccessKey.sanitize(updated).take(NfceAccessKey.LENGTH)
                     },
                     visualTransformation = AccessKeyVisualTransformation,
                     label = { Text("Chave de 44 dígitos") },
