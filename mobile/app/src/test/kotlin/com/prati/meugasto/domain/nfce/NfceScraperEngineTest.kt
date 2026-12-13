@@ -266,4 +266,60 @@ class NfceScraperEngineTest {
 
         assertEquals("RJ", data.supermarket.state)
     }
+
+    @Test
+    fun `parseHtmlForAccessKey usa a chave informada quando o HTML nao repete os 44 digitos`() {
+        val base43 = "4326121234567800019965204000196603112345678"
+        val rsKey = base43 + NfceAccessKey.computeCheckDigit(base43)
+        val html = """
+            <div class="txtTopo">Mercado RS</div>
+            <div>Emissão: 13/12/2026 10:30:27</div>
+            <table>
+              <tr id="Item + 1">
+                <td><span class="txtTit">ARROZ 5KG</span></td>
+                <td><span class="Rqtd"><strong>Qtde.:</strong>1</span></td>
+                <td><span class="RUN"><strong>UN: </strong>UN</span></td>
+                <td><span class="valor">24,90</span></td>
+              </tr>
+            </table>
+            <div>Valor a pagar R$: 24,90</div>
+        """.trimIndent()
+
+        val data = NfceScraperEngine()
+            .parseHtmlForAccessKey(html, "https://dfe-portal.svrs.rs.gov.br/NFCe/Consulta", rsKey)
+            .getOrThrow()
+
+        assertEquals("RS", data.supermarket.state)
+        assertEquals(rsKey, data.accessKey)
+        assertEquals("Mercado RS", data.supermarket.name)
+        assertEquals(24.90, data.totalPrice, 0.001)
+    }
+
+    @Test
+    fun `parseHtmlForAccessKey preserva a chave informada mesmo quando o HTML contem outros 44 digitos`() {
+        val base43 = "4326121234567800019965204000196603112345678"
+        val expectedKey = base43 + NfceAccessKey.computeCheckDigit(base43)
+        val unrelatedDigits = "43261299999999000100650010000000991999999990"
+        val html = """
+            <div class="txtTopo">Mercado RS</div>
+            <div>Protocolo ou outra chave: $unrelatedDigits</div>
+            <div>Emissão: 13/12/2026 10:30:27</div>
+            <table>
+              <tr id="Item + 1">
+                <td><span class="txtTit">FEIJAO 1KG</span></td>
+                <td><span class="Rqtd"><strong>Qtde.:</strong>1</span></td>
+                <td><span class="RUN"><strong>UN: </strong>UN</span></td>
+                <td><span class="valor">8,50</span></td>
+              </tr>
+            </table>
+            <div>Valor a pagar R$: 8,50</div>
+        """.trimIndent()
+
+        val data = NfceScraperEngine()
+            .parseHtmlForAccessKey(html, "https://dfe-portal.svrs.rs.gov.br/NFCe/Consulta", expectedKey)
+            .getOrThrow()
+
+        assertEquals(expectedKey, data.accessKey)
+        assertEquals("RS", data.supermarket.state)
+    }
 }
