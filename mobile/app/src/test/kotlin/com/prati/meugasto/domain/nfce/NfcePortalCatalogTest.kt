@@ -59,6 +59,39 @@ class NfcePortalCatalogTest {
     }
 
     @Test
+    fun `promoteToHttps percent-encodes raw pipes from the QR payload`() {
+        val rs = NfcePortalCatalog.byUf("RS")!!
+        val raw = "https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx?p=43261287558037002080650250003906211005997350|2|1|1|hash"
+
+        val normalized = NfcePortalCatalog.promoteToHttps(raw, rs)
+
+        assertTrue(normalized, normalized.contains("%7C2%7C1%7C1%7Chash"))
+        assertFalse(normalized, normalized.contains("|"))
+    }
+
+    @Test
+    fun `RS consulta SVRS direto e mantem o redirector legado como fallback`() {
+        val rs = NfcePortalCatalog.byUf("RS")!!
+        val raw = "https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx?p=43261287558037002080650250003906211005997350|2|1|1|hash"
+
+        val urls = NfcePortalCatalog.fetchUrls(rs, raw)
+
+        assertEquals(2, urls.size)
+        assertTrue(urls[0].startsWith("https://dfe-portal.svrs.rs.gov.br/Dfe/QrCodeNFce?p="))
+        assertTrue(urls[0].contains("%7C"))
+        assertTrue(urls[1].startsWith("https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx?p="))
+        assertTrue(urls.none { it.contains("|") })
+    }
+
+    @Test
+    fun `RS que ja aponta para o SVRS nao duplica candidatos`() {
+        val rs = NfcePortalCatalog.byUf("RS")!!
+        val direct = "https://dfe-portal.svrs.rs.gov.br/Dfe/QrCodeNFce?p=43261287558037002080650250003906211005997350%7C2%7C1%7C1%7Chash"
+
+        assertEquals(listOf(direct), NfcePortalCatalog.fetchUrls(rs, direct))
+    }
+
+    @Test
     fun `ES esta validada por fixture real`() {
         val es = NfcePortalCatalog.byUf("ES")
         assertNotNull(es)

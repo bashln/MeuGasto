@@ -34,6 +34,7 @@ target/
 *.keystore
 *.p12
 *.pem
+!mobile/app/src/main/res/raw/globalsign_root_r46.pem
 captures/
 .cxx/
 .externalNativeBuild/
