@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Release tags follow the project format `vMAJOR.MINOR.PATCH.BUILD`; GitHub Releases are the authoritative record of published APKs.
 
+## [0.7.1.0] - 2026-12-15
+
+### Fixed
+
+- **Leitura de NFC-e do RS voltou a funcionar**: o QR do RS traz `|` cru e o app consultava o domínio legado `www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx`, que responde 503 ou fecha a conexão de forma intermitente. A URL agora troca `|` por `%7C`, e o app consulta `dfe-portal.svrs.rs.gov.br` direto. O domínio legado fica como alternativa.
+- **Raiz GlobalSign R46**: o app confia nessa raiz apenas para `svrs.rs.gov.br`, para atender aparelhos cujo armazenamento de certificados não traz essa raiz.
+
 ## [0.7.0.0] - 2026-12-13
 
 ### Added
