@@ -111,7 +111,7 @@ class NfceScraperEngine(
                 throw verificationRequired(target.url, target.spec)
             }
 
-            val fetched = fetchPortalHtml(target.url, target.spec)
+            val fetched = fetchWithFallback(target)
             val scrapedData = try {
                 parseWith(target.spec, fetched.html, target.qr)
             } catch (e: NfceScrapeException.ParseFailure) {
@@ -217,6 +217,29 @@ class NfceScraperEngine(
         val spec = NfcePortalCatalog.byUf(uf) ?: return null
         val qr = NfceQrCode(resolvedKey, uf = uf, rawUrl = "", version = null)
         return Target(qr, spec, "")
+    }
+
+    private suspend fun fetchWithFallback(target: Target): FetchedPage {
+        val candidates = NfcePortalCatalog.fetchUrls(target.spec, target.url)
+        var lastFailure: Exception? = null
+        for (candidate in candidates) {
+            try {
+                return fetchPortalHtml(candidate, target.spec)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: NfceScrapeException.VerificationRequired) {
+                throw e
+            } catch (e: Exception) {
+                lastFailure = e
+            }
+        }
+        throw when (val failure = lastFailure) {
+            is NfceScrapeException -> failure
+            else -> NfceScrapeException.NetworkFailure(
+                "Falha de comunicação com o portal da SEFAZ.",
+                failure
+            )
+        }
     }
 
     private suspend fun fetchPortalHtml(initialUrl: String, spec: NfcePortalSpec): FetchedPage {
