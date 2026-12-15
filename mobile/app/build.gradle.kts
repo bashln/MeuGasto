@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import org.gradle.api.tasks.testing.Test
 import java.util.Properties
 
 plugins {
@@ -166,3 +167,8 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 }
 
+
+tasks.withType<Test>().configureEach {
+    // Muda a entrada quando o contrato vivo e ligado, para o Gradle nao reaproveitar cache.
+    inputs.property("nfceLiveContract", System.getenv("NFCE_LIVE_CONTRACT") ?: "0")
+}
