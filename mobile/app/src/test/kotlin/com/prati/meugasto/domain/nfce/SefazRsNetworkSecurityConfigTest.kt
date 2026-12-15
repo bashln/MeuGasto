@@ -61,7 +61,7 @@ class SefazRsNetworkSecurityConfigTest {
 
     @Test
     fun `bundled GlobalSign Root R46 certificate matches official root fingerprint`() {
-        val certFile = File(mainDir(), "res/raw/globalsign_root_r46.pem")
+        val certFile = File(mainDir(), "res/raw/globalsign_root_r46.crt")
         assertTrue("Expected ${certFile.path} to exist", certFile.exists())
 
         val cert = certFile.inputStream().use { input ->
