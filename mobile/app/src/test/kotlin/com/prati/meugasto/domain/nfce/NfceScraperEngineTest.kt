@@ -101,6 +101,113 @@ class NfceScraperEngineTest {
     }
 
     @Test
+    fun `RS consulta SVRS direto quando o redirector legado esta indisponivel`() = runTest {
+        val payload = "43261287558037002080650250003906211005997350|2|1|1|078659ffdc0bf92df01e684b34474ad2ed1b792d"
+        val html = """
+            <div id="u20" class="txtTopo">CIA APOLO DE SUPERMERCADOS CAXIAS DO SUL</div>
+            <div class="text">CNPJ: 87.558.037/0020-80</div>
+            <table>
+              <tr id="Item + 1"><td><span class="txtTit">TA PRONTO WICKBOLD 2</span>
+                <span class="Rqtd"><strong>Qtde.:</strong>1</span><span class="RUN"><strong>UN: </strong>UN</span>
+                <span class="RvlUnit"><strong>Vl. Unit.:</strong> 13,9</span></td><td><span class="valor">13,90</span></td></tr>
+            </table>
+            <div id="linhaTotal"><label>Valor a pagar R$:</label><span class="totalNumb">13,90</span></div>
+            <div><strong>Emissão: </strong>14/12/2026 17:20:00</div>
+        """.trimIndent()
+        val requestedHosts = mutableListOf<String>()
+        val requestedUrls = mutableListOf<String>()
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler { request ->
+                    requestedHosts += request.url.host
+                    requestedUrls += request.url.toString()
+                    if (request.url.host == "www.sefaz.rs.gov.br") {
+                        respond(
+                            content = "HTTP Error 503.3 - Service Unavailable",
+                            status = HttpStatusCode.ServiceUnavailable,
+                            headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                        )
+                    } else {
+                        respond(
+                            content = html,
+                            status = HttpStatusCode.OK,
+                            headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                        )
+                    }
+                }
+            }
+        }
+
+        val data = NfceScraperEngine(httpClient = client)
+            .scrapeUrl("https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx?p=$payload")
+            .getOrThrow()
+
+        assertEquals(listOf("dfe-portal.svrs.rs.gov.br"), requestedHosts)
+        assertTrue(requestedUrls.single().contains("%7C2%7C1%7C1%7C"))
+        assertTrue(!requestedUrls.single().contains("|"))
+        assertEquals(13.90, data.totalPrice, 0.001)
+        assertEquals("2026-12-14", data.date)
+    }
+
+    @Test
+    fun `RS volta ao redirector legado se o SVRS direto falhar`() = runTest {
+        val payload = "43261287558037002080650250003906211005997350|2|1|1|078659ffdc0bf92df01e684b34474ad2ed1b792d"
+        val html = """
+            <div class="txtTopo">Mercado RS</div>
+            <table>
+              <tr id="Item + 1"><td><span class="txtTit">Produto</span>
+                <span class="Rqtd">1</span><span class="RUN">UN</span>
+                <span class="RvlUnit">10,00</span><span class="valor">10,00</span></td></tr>
+            </table>
+            <div id="linhaTotal"><label>Valor a pagar R$:</label><span class="totalNumb">10,00</span></div>
+            <div><strong>Emissão: </strong>14/12/2026 17:20:00</div>
+        """.trimIndent()
+        val requestedHosts = mutableListOf<String>()
+        var svrsCalls = 0
+        val client = HttpClient(MockEngine) {
+            followRedirects = false
+            engine {
+                addHandler { request ->
+                    requestedHosts += request.url.host
+                    when (request.url.host) {
+                        "dfe-portal.svrs.rs.gov.br" -> {
+                            svrsCalls++
+                            if (svrsCalls == 1) {
+                                respond(content = "temporary error", status = HttpStatusCode.ServiceUnavailable)
+                            } else {
+                                respond(
+                                    content = html,
+                                    status = HttpStatusCode.OK,
+                                    headers = headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8")
+                                )
+                            }
+                        }
+                        else -> respond(
+                            content = "",
+                            status = HttpStatusCode.Found,
+                            headers = headersOf(
+                                HttpHeaders.Location,
+                                "https://dfe-portal.svrs.rs.gov.br/Dfe/QrCodeNFce?p=$payload"
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        val data = NfceScraperEngine(httpClient = client)
+            .scrapeUrl("https://www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx?p=$payload")
+            .getOrThrow()
+
+        assertEquals(
+            listOf("dfe-portal.svrs.rs.gov.br", "www.sefaz.rs.gov.br", "dfe-portal.svrs.rs.gov.br"),
+            requestedHosts
+        )
+        assertEquals(10.0, data.totalPrice, 0.001)
+    }
+
+    @Test
     fun `engine recusa UF sem catalogo`() {
         val result = NfceScraperEngine().parseHtml(
             "<html></html>",

@@ -116,9 +116,10 @@ object NfcePortalCatalog {
 
     /** QR impresso costuma trazer `http`; o portal só é consultado em `https`. */
     fun promoteToHttps(url: String, spec: NfcePortalSpec): String {
-        val uri = parseUri(url) ?: return url.trim()
-        if (!uri.scheme.equals("http", ignoreCase = true)) return url.trim()
-        if (!accepts(spec, url)) return url.trim()
+        val normalized = normalizeForRequest(url)
+        val uri = parseUri(normalized) ?: return normalized
+        if (!uri.scheme.equals("http", ignoreCase = true)) return normalized
+        if (!accepts(spec, normalized)) return normalized
         return runCatching {
             URI(
                 "https",
@@ -129,11 +130,42 @@ object NfcePortalCatalog {
                 uri.query,
                 uri.fragment
             ).toString()
-        }.getOrDefault(url.trim())
+        }.getOrDefault(normalized)
     }
 
+    /**
+     * URLs a tentar, em ordem. O QR Code imprime `|` cru, que alguns WAFs da
+     * SEFAZ rejeitam. Por isso a URL sempre troca `|` por `%7C` antes do pedido.
+     *
+     * No RS, o domínio legado `www.sefaz.rs.gov.br/NFCE/NFCE-COM.aspx` só
+     * redireciona e responde 503 ou fecha a conexão de forma intermitente. O
+     * mesmo payload funciona direto no SVRS
+     * (`dfe-portal.svrs.rs.gov.br/Dfe/QrCodeNFce`). Por isso o SVRS vem primeiro
+     * e o domínio legado fica como alternativa.
+     */
+    fun fetchUrls(spec: NfcePortalSpec, url: String): List<String> {
+        val normalized = normalizeForRequest(url)
+        if (spec.uf != "RS") return listOf(normalized)
+        val uri = parseUri(normalized) ?: return listOf(normalized)
+        val host = uri.host?.lowercase() ?: return listOf(normalized)
+        val rawQuery = uri.rawQuery
+        val isLegacyRedirector = host in RS_LEGACY_HOSTS &&
+            uri.path.equals(RS_LEGACY_PATH, ignoreCase = true)
+        val hasPayload = !rawQuery.isNullOrBlank() &&
+            rawQuery.split('&').any { it.startsWith("p=", ignoreCase = true) }
+        if (!isLegacyRedirector || !hasPayload) return listOf(normalized)
+        return listOf("$SVRS_RS_QR_URL?$rawQuery", normalized)
+    }
+
+    private fun normalizeForRequest(url: String): String =
+        url.trim().replace("|", "%7C")
+
     private fun parseUri(url: String): URI? =
-        runCatching { URI(url.trim().replace("|", "%7C")) }.getOrNull()
+        runCatching { URI(normalizeForRequest(url)) }.getOrNull()
+
+    private const val SVRS_RS_QR_URL = "https://dfe-portal.svrs.rs.gov.br/Dfe/QrCodeNFce"
+    private const val RS_LEGACY_PATH = "/NFCE/NFCE-COM.aspx"
+    private val RS_LEGACY_HOSTS = setOf("www.sefaz.rs.gov.br", "sefaz.rs.gov.br")
 
     private fun isHttpScheme(uri: URI): Boolean =
         uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)
